@@ -87,6 +87,10 @@ export async function listHosts(signal: AbortSignal): Promise<{ hosts: ApiHost[]
   return readJson<{ hosts: ApiHost[] }>(await fetch("/api/hosts", { signal }));
 }
 
+export async function listServices(signal: AbortSignal): Promise<{ services: Service[] }> {
+  return readJson<{ services: Service[] }>(await fetch("/api/services", { signal }));
+}
+
 export async function listGroups(signal: AbortSignal): Promise<{ groups: ApiGroup[] }> {
   return readJson<{ groups: ApiGroup[] }>(await fetch("/api/groups", { signal }));
 }
@@ -148,6 +152,46 @@ export async function updateGroup(
 ): Promise<{ group: ApiGroup }> {
   return sendJson<{ group: ApiGroup }>(`/api/groups/${encodeURIComponent(groupId)}`, {
     method: "PATCH",
+    body: JSON.stringify(input)
+  });
+}
+
+export async function addServiceToGroup(
+  groupId: string,
+  serviceId: string
+): Promise<{ group: ApiGroup }> {
+  return sendJson<{ group: ApiGroup }>(`/api/groups/${encodeURIComponent(groupId)}/services`, {
+    method: "POST",
+    body: JSON.stringify({ serviceId })
+  });
+}
+
+export async function removeServiceFromGroup(
+  groupId: string,
+  serviceId: string
+): Promise<{ group: ApiGroup }> {
+  return sendJson<{ group: ApiGroup }>(
+    `/api/groups/${encodeURIComponent(groupId)}/services/${encodeURIComponent(serviceId)}`,
+    {
+      method: "DELETE",
+      body: JSON.stringify({})
+    }
+  );
+}
+
+export async function registerManagedService(input: {
+  projectPath: string;
+  serviceName: string;
+  displayName?: string | null;
+  command: string;
+  cwd?: string;
+  desiredPort?: number | null;
+  url?: string | null;
+  healthCheckUrl?: string | null;
+  env?: Record<string, string>;
+}): Promise<ApiManagedServiceOperationResult> {
+  return sendJson<ApiManagedServiceOperationResult>("/api/managed-services", {
+    method: "POST",
     body: JSON.stringify(input)
   });
 }
