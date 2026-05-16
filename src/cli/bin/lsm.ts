@@ -2,6 +2,7 @@
 import { Command } from "commander";
 import { DEFAULT_PANEL_HOST, DEFAULT_PANEL_PORT } from "../../core/defaults.js";
 import { buildRuntimeStatus } from "../../install/index.js";
+import { parsePortExpression, runScan } from "../../scanners/index.js";
 import { startServer } from "../../server/index.js";
 
 const program = new Command();
@@ -34,16 +35,32 @@ program
 
 program
   .command("scan")
-  .description("扫描能力待接入")
+  .description("执行一次扫描并写入本地 SQLite")
   .option("--mode <mode>", "扫描模式", "quick")
   .option("--scanner <scanner>", "扫描后端", "auto")
-  .action((options) => {
+  .option("--target <cidr...>", "目标 CIDR 或主机地址")
+  .option("--ports <ports>", "端口列表，例如 80,443,3000-3010")
+  .action(async (options) => {
+    const ports = typeof options.ports === "string"
+      ? parsePortExpression(options.ports)
+      : undefined;
+    const result = await runScan({
+      mode: options.mode,
+      scannerPreference: options.scanner,
+      targetCidrs: options.target,
+      ports
+    });
+
     console.log(
       JSON.stringify(
         {
-          status: "pending",
-          message: "扫描实现待接入。",
-          options
+          status: result.run.status,
+          backendUsed: result.backendUsed,
+          fallbackReason: result.fallbackReason,
+          targetCidrs: result.targetCidrs,
+          ports: result.ports,
+          counts: result.run.counts,
+          scanRunId: result.run.id
         },
         null,
         2
@@ -66,4 +83,3 @@ program
   });
 
 await program.parseAsync(process.argv);
-

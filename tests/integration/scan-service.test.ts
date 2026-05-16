@@ -1,0 +1,174 @@
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { resolve } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { openSqliteDataStore } from "../../src/db/index.js";
+import { runScan } from "../../src/scanners/index.js";
+import type { CommandRunner } from "../../src/scanners/system.js";
+
+const tempRoots: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(
+    tempRoots.splice(0).map((rootDir) => rm(rootDir, { recursive: true, force: true }))
+  );
+});
+
+async function createTempRoot(): Promise<string> {
+  const rootDir = await mkdtemp(resolve(tmpdir(), "lsm-scanning-"));
+  tempRoots.push(rootDir);
+  return rootDir;
+}
+
+function createHandler(): (
+  request: IncomingMessage,
+  response: ServerResponse
+) => void {
+  return (request, response) => {
+    if (request.url === "/favicon.ico") {
+      response.writeHead(200, {
+        "content-type": "image/x-icon"
+      });
+      response.end("icon");
+      return;
+    }
+
+    if (request.url === "/actuator/health") {
+      response.writeHead(404, {
+        "content-type": "application/json"
+      });
+      response.end("{\"status\":\"NOT_FOUND\"}");
+      return;
+    }
+
+    response.writeHead(200, {
+      "content-type": "text/html; charset=utf-8",
+      server: "vite"
+    });
+    response.end(`<!doctype html>
+<html>
+  <head>
+    <title>Vite + React + TS</title>
+    <link rel="icon" href="/favicon.ico" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/@vite/client"></script>
+  </body>
+</html>`);
+  };
+}
+
+async function startTestServer(): Promise<{ server: ReturnType<typeof createServer>; port: number }> {
+  const server = createServer(createHandler());
+
+  await new Promise<void>((resolvePromise) => {
+    server.listen(0, "127.0.0.1", () => resolvePromise());
+  });
+
+  const address = server.address();
+
+  if (!address || typeof address === "string") {
+    throw new Error("无法获取测试服务端口");
+  }
+
+  return {
+    server,
+    port: address.port
+  };
+}
+
+describe("扫描写库集成", () => {
+  it("会探测本机服务并保留用户编辑字段", async () => {
+    const rootDir = await createTempRoot();
+    const store = openSqliteDataStore({ rootDir });
+    const { server, port } = await startTestServer();
+    const runner: CommandRunner = {
+      async run(command) {
+        if (command === "lsof") {
+          return {
+            stdout: `p999\ncnode\nn127.0.0.1:${port}\n`,
+            stderr: "",
+            exitCode: 0
+          };
+        }
+
+        if (command === "route") {
+          return {
+            stdout: "interface: lo0\nsource: 127.0.0.1\n",
+            stderr: "",
+            exitCode: 0
+          };
+        }
+
+        throw new Error(`mock command unavailable: ${command}`);
+      }
+    };
+
+    try {
+      const first = await runScan({
+        store,
+        rootDir,
+        mode: "quick",
+        scannerPreference: "builtin",
+        targetCidrs: ["127.0.0.1/32"],
+        ports: [port],
+        commandRunner: runner,
+        networkInterfacesProvider: () => ({
+          lo0: [
+            {
+              address: "127.0.0.1",
+              netmask: "255.0.0.0",
+              family: "IPv4",
+              mac: "00:00:00:00:00:00",
+              internal: true,
+              cidr: "127.0.0.1/8"
+            }
+          ]
+        })
+      });
+
+      expect(first.backendUsed).toBe("builtin");
+      expect(first.services).toHaveLength(1);
+      expect(first.services[0]?.serviceType).toBe("vite-dev");
+      expect(first.services[0]?.processName).toBe("node");
+      expect(first.services[0]?.iconUrl).toBe(`http://127.0.0.1:${port}/favicon.ico`);
+      expect(first.run.counts?.servicesDiscovered).toBe(1);
+
+      store.repositories.services.updateUserPreferences(first.services[0].id, {
+        displayName: "用户手工命名"
+      });
+
+      const second = await runScan({
+        store,
+        rootDir,
+        mode: "refresh",
+        scannerPreference: "builtin",
+        targetCidrs: ["127.0.0.1/32"],
+        ports: [port],
+        commandRunner: runner,
+        networkInterfacesProvider: () => ({
+          lo0: [
+            {
+              address: "127.0.0.1",
+              netmask: "255.0.0.0",
+              family: "IPv4",
+              mac: "00:00:00:00:00:00",
+              internal: true,
+              cidr: "127.0.0.1/8"
+            }
+          ]
+        })
+      });
+
+      expect(second.services[0]?.displayName).toBe("用户手工命名");
+      expect(store.repositories.scanRuns.list()).toHaveLength(2);
+    } finally {
+      store.close();
+      await new Promise<void>((resolvePromise, reject) => {
+        server.close((error) => (error ? reject(error) : resolvePromise()));
+      });
+    }
+  });
+});
