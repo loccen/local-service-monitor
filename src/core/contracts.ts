@@ -25,8 +25,13 @@ export type HealthStatus = "passing" | "failing" | "unknown";
 export type McpCallStatus =
   | "ok"
   | "started"
+  | "stopped"
+  | "restarted"
+  | "claimed"
+  | "released"
   | "already_running"
   | "port_conflict"
+  | "not_found"
   | "failed";
 export type AgentIntegrationStatus =
   | "detected"
