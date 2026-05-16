@@ -247,6 +247,43 @@ export function createServerApp(
     }
   });
 
+  app.post("/api/services/:id/icon-upload", async (request, response, next) => {
+    try {
+      const dataUrl = parseOptionalString(request.body?.dataUrl);
+
+      if (!dataUrl?.startsWith("data:")) {
+        sendInvalidRequest(response, "上传图标时必须提供 dataUrl。");
+        return;
+      }
+
+      const result = await runtime.uploadServiceIcon(request.params.id, dataUrl);
+
+      if (!result) {
+        sendNotFound(response, "未找到服务。");
+        return;
+      }
+
+      response.status(201).json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/services/:id/icon-sync-auto", async (request, response, next) => {
+    try {
+      const service = await runtime.syncServiceAutoIcon(request.params.id);
+
+      if (!service) {
+        sendNotFound(response, "未找到服务。");
+        return;
+      }
+
+      response.json({ service });
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.post("/api/services/:id/open", async (request, response, next) => {
     try {
       const result = await runtime.openService(request.params.id);
@@ -414,6 +451,22 @@ export function createServerApp(
       }
 
       response.json(logs);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get("/api/icon-assets/:id/content", async (request, response, next) => {
+    try {
+      const asset = await runtime.getIconAssetContent(request.params.id);
+
+      if (!asset) {
+        sendNotFound(response, "未找到图标资源。");
+        return;
+      }
+
+      response.type(asset.asset.mimeType);
+      response.send(asset.bytes);
     } catch (error) {
       next(error);
     }

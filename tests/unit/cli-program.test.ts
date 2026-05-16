@@ -82,6 +82,7 @@ function createRuntimeStub() {
     })),
     getConfig: vi.fn(),
     getHost: vi.fn(),
+    getIconAssetContent: vi.fn(),
     getManagedService: vi.fn(),
     getManagedServiceLogs: vi.fn(),
     getRuntimeStatus: vi.fn(async () => createRuntimeStatus()),
@@ -105,6 +106,8 @@ function createRuntimeStub() {
     runScan: vi.fn(),
     startManagedService,
     stopManagedService,
+    syncServiceAutoIcon: vi.fn(),
+    uploadServiceIcon: vi.fn(),
     updateConfig: vi.fn(),
     updateGroup: vi.fn(),
     updateService: vi.fn()

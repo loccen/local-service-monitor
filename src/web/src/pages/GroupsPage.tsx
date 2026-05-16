@@ -17,6 +17,8 @@ import {
   restartManagedService,
   startManagedService,
   stopManagedService,
+  syncServiceAutoIcon,
+  uploadServiceIcon,
   updateGroup,
   updateService
 } from "../data/api";
@@ -252,19 +254,12 @@ export function GroupsPage() {
       return;
     }
 
-    const iconUrl = selectedService.iconUrl && /^https?:\/\//.test(selectedService.iconUrl)
-      ? selectedService.iconUrl
-      : null;
-
     setPendingAction("icon-auto");
     setActionError(null);
     setActionMessage(null);
 
     try {
-      await updateService(selectedService.id, {
-        iconSource: "auto",
-        iconUrl
-      });
+      await syncServiceAutoIcon(selectedService.id);
       setActionMessage("已切回自动 favicon。");
       groupsResource.refresh();
     } catch (error) {
@@ -320,10 +315,7 @@ export function GroupsPage() {
         reader.readAsDataURL(file);
       });
 
-      await updateService(selectedService.id, {
-        iconSource: "custom",
-        iconUrl: dataUrl
-      });
+      await uploadServiceIcon(selectedService.id, dataUrl);
       setActionMessage("已上传自定义图标。");
       groupsResource.refresh();
     } catch (error) {

@@ -11,28 +11,35 @@
     - 服务改名
     - 成员添加 / 移除
     - managed service 启停
-    - 自定义图标 URL / 本地图标上传入口
+    - 自定义图标 URL / 本地图标上传
+    - 自动 favicon 切回
   - Agent 服务页已经具备：
     - 登记表单
     - start / stop / restart / release
+    - claim existing service
     - MCP 调用记录与结构化返回预览
+- 图标链路：
+  - 自定义上传已进入 `IconAsset` + 本地文件
+  - 自动 favicon 已能回填到 `/api/icon-assets/<id>/content`
+  - 扫描新写入的服务图标也会尝试本地缓存
 - 运行时：
   - 修复 `useApiResource` 自我 abort 导致页面长期 `loading`
   - 修复受管服务镜像改名会被 refresh 覆盖回旧值，并补回归测试
+  - 修复 `claimExistingService` 只给端口时对 `::1` / 本机现有进程的定位问题
 - 安装打包：`verify-package-install` 和隔离式全局安装 smoke 已稳定
 
 ## 还没做完的事
 
-### 1. 图标链路仍不完整
+### 1. 图标资产治理还不完整
 
-- 分组页已经有图标设置页面交互，但本地图标上传当前直接把 data URL 写进 `Service.iconUrl`
-- 还没有走 `IconAsset` + 本地文件落盘 + 哈希去重 + 引用回填这条正式链路
-- 自动 favicon 仍然只记录远程地址，没有本地缓存
+- 还没有旧图标清理策略
+- 还没有更完整的哈希去重与复用策略说明
+- 还没有把已有数据库里历史远程 icon URL 批量迁入正式 `IconAsset` 链路
 
-### 2. Agent 服务管理仍有业务深度缺口
+### 2. 服务管理更深链路
 
-- Agent 服务页虽然已有登记表单，但还没有“未登记扫描服务手动纳入管理”的页面级链路
-- “登记后立即启动”“release 后再重新登记”“claim existing service”这类更完整的页面级手工回归还没补齐
+- 还没有围绕“登记后自动启动再 release”的组合链路补页面级回归
+- 还没有更完整的已纳入管理服务筛选 / 指引文案优化
 
 ### 3. 扫描链路深化
 
@@ -46,6 +53,6 @@
 
 ## 推荐顺序
 
-1. 先把图标正式链路补成 `IconAsset` + 本地文件落盘，而不是继续停在 data URL
-2. 再补“未登记扫描服务手动纳入管理”与 `claim existing service` 的页面级链路
+1. 先补图标资产治理：清理 / 去重 / 历史 remote icon 迁入
+2. 再补登记后自动启动再 release 的组合链路回归
 3. 之后继续 `arp`、`dns-sd`、刷新模式和更细粒度取消

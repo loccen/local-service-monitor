@@ -5,7 +5,7 @@
 ## 构建与测试
 
 - `npm test`
-  - 结果：通过，当前为 `13` 个测试文件、`31` 个用例。
+  - 结果：通过，当前为 `13` 个测试文件、`32` 个用例。
 - `npm run typecheck`
   - 结果：通过。
 - `npm run build`
@@ -33,10 +33,16 @@
   - 结果：服务能启动。
 - `PATCH /api/services/:id`
   - 结果：通过，受管服务镜像改名不会再被下一次 refresh 覆盖回旧值。
+- `POST /api/services/:id/icon-upload`
+  - 结果：通过，上传图标会进入 `icon_assets` 与本地文件。
+- `POST /api/services/:id/icon-sync-auto`
+  - 结果：通过，自动 favicon 能回填成本地 `/api/icon-assets/<id>/content`。
+- `GET /api/icon-assets/:id/content`
+  - 结果：通过，返回本地图标内容。
 - 分组页真实链路
-  - 结果：通过页面完成服务改名、停止、重新启动、成员添加 / 移除、自定义图标 URL 设置。
+  - 结果：通过页面完成服务改名、停止、重新启动、成员添加 / 移除、图标上传 / 自动图标切回。
 - Agent 服务页真实链路
-  - 结果：通过页面完成登记表单提交与 `release`。
+  - 结果：通过页面完成登记表单提交、`release`、`claim existing service`。
 
 ## 扫描识别
 
@@ -44,6 +50,8 @@
   - 结果：通过。
 - 半真实探测 `createServerApp + probeServiceEndpoint`
   - 结果：本项目面板识别为 `unknown-web-service`，不再误判成 `spring-boot`。
+- `tests/integration/scan-service.test.ts`
+  - 结果：通过，扫描写库后自动图标会改成 `/api/icon-assets/<id>/content`。
 
 ## 前端视觉验收
 
@@ -56,6 +64,6 @@
 
 ## 已知限制
 
-- 本地图标上传当前直接写 data URL，还没有走 `IconAsset` + 本地文件落盘链路。
-- Agent 服务页还没有“未登记扫描服务手动纳入管理”的页面级链路。
+- 图标正式链路已经打通，但还没有做旧图标清理和更完整的去重策略。
+- Agent 服务页虽然已有 `claim existing service` 页面链路，但“登记后自动启动再 release”这种组合链路还没单独回归。
 - `postinstall` 仍是“写 JSON，运行时再导入 SQLite”的旧思路。

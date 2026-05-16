@@ -3,12 +3,12 @@
   "title": "首版实现后的补齐与验收计划",
   "status": "handoff-ready",
   "created_at": "2026-05-17T04:19:13+08:00",
-  "updated_at": "2026-05-17T06:10:00+08:00",
+  "updated_at": "2026-05-17T07:05:00+08:00",
   "owners": ["loccen"],
   "branch": "main",
   "worktree": "/Users/loccen/Documents/local-service-monitor",
   "truth_sources": ["docs/implementation-plan.md", "docs/data-model.md", "docs/scanning-design.md", "docs/agent-mcp-design.md", "docs/api-cli-design.md", "docs/web-ui-design.md", "docs/verification-plan.md", "src", "tests"],
-  "next_step": "先把图标正式链路补成 IconAsset + 本地文件落盘，再补未登记扫描服务手动纳入管理与 claim existing service 的页面级链路。",
+  "next_step": "先补图标资产治理：清理 / 去重 / 历史 remote icon 迁入，再补登记后自动启动再 release 的组合链路回归。",
   "blockers": [],
   "evidence_paths": [
     ".agent-handoff/tasks/202605170415-phase1-followups/evidence/remaining-work-analysis.md",
@@ -22,6 +22,8 @@
     "src/web/visual-qa/agent-services/visual-qa-report.json",
     "src/web/visual-qa/groups/manual-flow-members-icon.png",
     "src/web/visual-qa/agent-services/manual-flow-register-release.png",
+    "src/web/visual-qa/groups/manual-flow-icon-asset.png",
+    "src/web/visual-qa/agent-services/manual-flow-claim.png",
     "src/web/visual-qa/hosts/visual-qa-report.json"
   ],
   "related_commits": [
@@ -40,7 +42,8 @@
     "297682f",
     "a2fe79c",
     "456d4d5",
-    "e9d2111"
+    "e9d2111",
+    "d85cfb9"
   ],
   "related_tasks": [],
   "supersedes": [],

@@ -58,14 +58,15 @@ async function writeServerScript(rootDir: string): Promise<string> {
 import http from "node:http";
 
 const port = Number(process.env.PORT ?? process.argv[2]);
+const host = process.env.HOST ?? process.argv[3] ?? "127.0.0.1";
 const server = http.createServer((_req, res) => {
   res.writeHead(200, { "content-type": "text/plain" });
   res.end("ok");
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log("ready:" + port);
-  console.error("stderr:" + port);
+server.listen(port, host, () => {
+  console.log("ready:" + host + ":" + port);
+  console.error("stderr:" + host + ":" + port);
 });
 
 const shutdown = () => server.close(() => process.exit(0));
@@ -79,13 +80,15 @@ process.on("SIGINT", shutdown);
 
 async function spawnExternalServer(
   scriptPath: string,
-  port: number
+  port: number,
+  host = "127.0.0.1"
 ): Promise<number> {
   return await new Promise((resolvePid, reject) => {
     const child = spawn("node", [scriptPath, String(port)], {
       env: {
         ...process.env,
-        PORT: String(port)
+        PORT: String(port),
+        HOST: host
       },
       detached: true,
       stdio: "ignore"
@@ -156,8 +159,8 @@ describe("受管服务核心能力", () => {
 
       expect(started.status).toBe("started");
       expect(started.managedService?.pid).toBeTruthy();
-      expect(started.managedService?.stdoutTail).toContain(`ready:${port}`);
-      expect(started.managedService?.stderrTail).toContain(`stderr:${port}`);
+      expect(started.managedService?.stdoutTail).toContain(`:${port}`);
+      expect(started.managedService?.stderrTail).toContain(`:${port}`);
       if (started.managedService?.pid) {
         childPids.add(started.managedService.pid);
       }
@@ -271,6 +274,40 @@ describe("受管服务核心能力", () => {
 
       const response = await fetch(`http://127.0.0.1:${port}`);
       expect(response.status).toBe(200);
+    } finally {
+      manager.close();
+    }
+  });
+
+  it("只给端口时也能 claim 监听在 ::1 的现有服务", async () => {
+    const rootDir = await createTempRoot();
+    const projectPath = resolve(rootDir, "project-d");
+    const scriptPath = await writeServerScript(rootDir);
+    const port = await allocatePort();
+    const pid = await spawnExternalServer(scriptPath, port, "::1");
+    const manager = new ManagedServiceManager({ rootDir });
+
+    try {
+      await mkdir(projectPath, { recursive: true });
+      const claimed = await manager.claimExistingService({
+        projectPath,
+        serviceName: "ipv6-frontend",
+        displayName: "IPv6 Frontend",
+        command: `PORT=${port} HOST=::1 node ${scriptPath} ${port} ::1`,
+        cwd: projectPath,
+        desiredPort: port,
+        actualPort: port,
+        url: `http://[::1]:${port}`,
+        healthCheckUrl: `http://[::1]:${port}`,
+        agent: {
+          agentName: "codex",
+          agentSessionId: "session-ipv6"
+        }
+      });
+
+      expect(claimed.status).toBe("claimed");
+      expect(claimed.managedService?.pid).toBe(pid);
+      expect(claimed.managedService?.actualPort).toBe(port);
     } finally {
       manager.close();
     }

@@ -7,6 +7,7 @@ import type {
   Service
 } from "../core/contracts.js";
 import { mergeAppConfig } from "../core/defaults.js";
+import { ensureAutoIconAsset } from "../core/icon-assets.js";
 import { openSqliteDataStore } from "../db/index.js";
 import type { DataStore } from "../db/index.js";
 import type {
@@ -470,9 +471,32 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
     const persistedHosts = [...uniqueHosts.values()].map((host) =>
       store.repositories.hosts.upsertDiscoveredHost(host)
     );
-    const persistedServices = detectedServices.map((service) =>
-      store.repositories.services.upsertDiscoveredService(buildServiceRecord(service, nowIso))
-    );
+    const persistedServices: Service[] = [];
+
+    for (const service of detectedServices) {
+      let persistedService = store.repositories.services.upsertDiscoveredService(
+        buildServiceRecord(service, nowIso)
+      );
+
+      if (persistedService.iconSource === "auto" && persistedService.iconUrl) {
+        try {
+          const syncedIcon = await ensureAutoIconAsset(store, persistedService);
+          if (syncedIcon) {
+            persistedService = store.repositories.services.updateUserPreferences(
+              persistedService.id,
+              {
+                iconSource: "auto",
+                iconUrl: syncedIcon.publicUrl
+              }
+            ) ?? persistedService;
+          }
+        } catch {
+          // 图标缓存失败不应让扫描整体失败，保留当前服务记录即可。
+        }
+      }
+
+      persistedServices.push(persistedService);
+    }
     const completedRun = store.repositories.scanRuns.save({
       ...run,
       status: "completed",

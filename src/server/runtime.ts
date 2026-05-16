@@ -3,6 +3,7 @@ import { openSqliteDataStore } from "../db/index.js";
 import type {
   AppConfig,
   Host,
+  IconAsset,
   McpCallRecord,
   ScanMode,
   ScanRun,
@@ -12,6 +13,11 @@ import type {
   ServiceGroup
 } from "../core/contracts.js";
 import { mergeAppConfig } from "../core/defaults.js";
+import {
+  ensureAutoIconAsset,
+  readIconAssetContent,
+  saveCustomIconAsset
+} from "../core/icon-assets.js";
 import { buildRuntimeStatus } from "../install/index.js";
 import {
   detectAgentRuleTargets,
@@ -106,6 +112,11 @@ export interface UpdateServiceInput {
   iconSource?: Service["iconSource"];
 }
 
+export interface UploadedServiceIconResult {
+  asset: IconAsset;
+  service: Service;
+}
+
 export interface OpenServiceResult {
   service: Service;
   url: string;
@@ -160,6 +171,9 @@ export interface LsmRuntimeOperations {
     managedServiceId: string,
     options?: { maxLines?: number; maxBytes?: number }
   ): Promise<ManagedServiceLogSummary | null>;
+  getIconAssetContent(
+    assetId: string
+  ): Promise<{ asset: IconAsset; bytes: Buffer } | null>;
   getRuntimeStatus(): Promise<Awaited<ReturnType<typeof buildRuntimeStatus>>>;
   getScan(scanId: string): Promise<ScanRun | null>;
   installAgentRules(input: InstallAgentRulesInput): Promise<InstallAgentRulesResult>;
@@ -183,6 +197,8 @@ export interface LsmRuntimeOperations {
   runScan(input: CreateScanTaskInput): Promise<ScanExecutionResult>;
   startManagedService(input: StartServiceInput): Promise<ManagedServiceOperationResult>;
   stopManagedService(input: StopServiceInput): Promise<ManagedServiceOperationResult>;
+  syncServiceAutoIcon(serviceId: string): Promise<Service | null>;
+  uploadServiceIcon(serviceId: string, dataUrl: string): Promise<UploadedServiceIconResult | null>;
   updateConfig(input: UpdateConfigInput): Promise<AppConfig>;
   updateGroup(groupId: string, input: UpdateGroupInput): Promise<GroupListItem | null>;
   updateService(serviceId: string, input: UpdateServiceInput): Promise<Service | null>;
@@ -466,6 +482,93 @@ export class LsmRuntime implements LsmRuntimeOperations {
       }
 
       return updatedService;
+    } finally {
+      store.close();
+    }
+  }
+
+  async uploadServiceIcon(
+    serviceId: string,
+    dataUrl: string
+  ): Promise<UploadedServiceIconResult | null> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      const existing = store.repositories.services.get(serviceId);
+
+      if (!existing) {
+        return null;
+      }
+
+      if (existing.iconSource === "auto") {
+        try {
+          await ensureAutoIconAsset(store, existing);
+        } catch {
+          // 自定义图标上传不应因为自动图标缓存失败而中断。
+        }
+      }
+
+      const saved = await saveCustomIconAsset(store, serviceId, dataUrl);
+      const service = store.repositories.services.updateUserPreferences(serviceId, {
+        iconSource: "custom",
+        iconUrl: saved.publicUrl
+      });
+
+      if (!service) {
+        return null;
+      }
+
+      return {
+        asset: saved.asset,
+        service
+      };
+    } finally {
+      store.close();
+    }
+  }
+
+  async syncServiceAutoIcon(serviceId: string): Promise<Service | null> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      const service = store.repositories.services.get(serviceId);
+
+      if (!service) {
+        return null;
+      }
+
+      let synced = await ensureAutoIconAsset(store, service);
+      if (!synced && /^https?:\/\//.test(service.url)) {
+        const fallbackService = {
+          ...service,
+          iconUrl: new URL("/favicon.ico", service.url).toString()
+        };
+        synced = await ensureAutoIconAsset(store, fallbackService);
+      }
+      if (!synced) {
+        return service;
+      }
+
+      return store.repositories.services.updateUserPreferences(serviceId, {
+        iconSource: "auto",
+        iconUrl: synced.publicUrl
+      });
+    } finally {
+      store.close();
+    }
+  }
+
+  async getIconAssetContent(
+    assetId: string
+  ): Promise<{ asset: IconAsset; bytes: Buffer } | null> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      try {
+        return await readIconAssetContent(store, assetId);
+      } catch {
+        return null;
+      }
     } finally {
       store.close();
     }

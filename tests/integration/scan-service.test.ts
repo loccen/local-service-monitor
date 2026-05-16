@@ -133,7 +133,8 @@ describe("扫描写库集成", () => {
       expect(first.services).toHaveLength(1);
       expect(first.services[0]?.serviceType).toBe("vite-dev");
       expect(first.services[0]?.processName).toBe("node");
-      expect(first.services[0]?.iconUrl).toBe(`http://127.0.0.1:${port}/favicon.ico`);
+      expect(first.services[0]?.iconUrl).toMatch(/^\/api\/icon-assets\/.+\/content$/);
+      expect(store.repositories.iconAssets.listByService(first.services[0]!.id)).toHaveLength(1);
       expect(first.run.counts?.servicesDiscovered).toBe(1);
 
       store.repositories.services.updateUserPreferences(first.services[0].id, {

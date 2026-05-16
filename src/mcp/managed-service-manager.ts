@@ -34,7 +34,6 @@ import {
 } from "./logs.js";
 import {
   inspectListeningPort,
-  isPortAvailable,
   isProcessRunning
 } from "./port-inspector.js";
 
@@ -898,11 +897,6 @@ export class ManagedServiceManager {
       return null;
     }
 
-    const available = await isPortAvailable(port);
-    if (available) {
-      return null;
-    }
-
     for (const managed of this.dataStore.repositories.managedServices.list()) {
       const refreshed = await this.refreshManagedService(managed);
       if (!this.isLiveService(refreshed)) {
@@ -913,15 +907,25 @@ export class ManagedServiceManager {
       }
     }
 
+    const processInfo = await inspectListeningPort(port);
     const discovered = this.dataStore.repositories.services
       .list()
       .find((service) => service.port === port && service.lastStatus !== "offline");
 
-    if (discovered) {
+    if (
+      discovered &&
+      (
+        processInfo ||
+        (discovered.processId !== null && isProcessRunning(discovered.processId))
+      )
+    ) {
       return this.toOccupiedFromDiscovered(discovered, projectPath, serviceName);
     }
 
-    const processInfo = await inspectListeningPort(port);
+    if (!processInfo) {
+      return null;
+    }
+
     return {
       source: "unknown",
       managedServiceId: null,

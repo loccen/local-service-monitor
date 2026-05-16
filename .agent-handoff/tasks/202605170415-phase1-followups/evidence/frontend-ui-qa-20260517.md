@@ -7,10 +7,13 @@
 - 分组页服务重命名
 - 分组页受管服务停止 / 启动
 - 分组页成员添加 / 移除
-- 分组页自定义图标 URL 设置
+- 分组页图标正式链路：
+  - 自定义图标文件上传
+  - 切回自动 favicon
+  - 自动图标走本地 `IconAsset` 内容路由
 - Agent 服务页登记表单
 - Agent 服务页 `release` 页面回归
-- Agent 服务页显示改名后的受管服务名称
+- Agent 服务页“纳入现有服务 / claim existing service”页面链路
 - 两页 `image2code-skill` visual QA runner
 
 ## 页面准备
@@ -24,16 +27,18 @@
 
 ## 本轮新增修复
 
-- 修复 Agent 服务页登记表单占位，改成可提交的浮层表单
-- 补 `registerManagedService`、`listServices`、分组成员增删等共享前端 API 包装
-- 补分组页成员添加 / 移除交互
-- 补分组页图标设置交互：
-  - 自动 favicon
-  - 自定义图标 URL
-  - 本地图标上传（当前用 data URL 直存）
-- 保留之前的修复：
-  - `useApiResource` 自我 abort 导致页面长期 `loading`
-  - 受管服务镜像改名会被 refresh 覆盖回旧值
+- Agent 服务页：
+  - 登记表单改成浮层，避免压住表格与日志区
+  - 同一入口下支持两种模式：
+    - `登记并启动`
+    - `纳入现有服务`
+- 分组页：
+  - 图标上传不再直接把 `data:` URL 写进 `Service.iconUrl`
+  - 改成走后端 `IconAsset` 保存与 `/api/icon-assets/:id/content`
+- 后端：
+  - 新增 `IconAsset` 查询、内容路由、自定义图标上传和自动 favicon 同步
+  - 扫描写库会尝试把自动 favicon 缓存成本地图标资源
+  - `claimExistingService` 现在支持只靠端口定位 `::1` / 本机已监听服务
 
 ## 执行命令
 
@@ -50,7 +55,8 @@ node /Users/loccen/.codex/skills/image2code-skill/scripts/visual-qa-runner.mjs \
   --target-url http://127.0.0.1:4312/agent-services \
   --out src/web/visual-qa/agent-services
 node --input-type=module ...Playwright agent-services 登记 + release...
-node --input-type=module ...Playwright groups 成员增删 + 图标设置...
+node --input-type=module ...Playwright agent-services claim existing...
+node --input-type=module ...Playwright groups 成员增删 + 图标上传 / 自动图标...
 ```
 
 ## 结果
@@ -60,7 +66,7 @@ node --input-type=module ...Playwright groups 成员增删 + 图标设置...
 - `npm run build`
   - 通过
 - `npm test`
-  - 通过，当前 `13` 个测试文件、`31` 个用例
+  - 通过，当前 `13` 个测试文件、`32` 个用例
 - `src/web/visual-qa/groups/visual-qa-report.json`
   - `passed=true`
 - `src/web/visual-qa/agent-services/visual-qa-report.json`
@@ -68,18 +74,22 @@ node --input-type=module ...Playwright groups 成员增删 + 图标设置...
 - 分组页手工链路：
   - 通过页面把 `127.0.0.1:4310:http` 加入当前分组
   - 再通过页面把它移出当前分组
-  - 通过页面给 `前端预览` 设置自定义图标 URL
-  - 结果截图：`src/web/visual-qa/groups/manual-flow-members-icon.png`
+  - 通过页面上传图标文件，再切回自动 favicon
+  - 结果截图：
+    - `src/web/visual-qa/groups/manual-flow-members-icon.png`
+    - `src/web/visual-qa/groups/manual-flow-icon-asset.png`
 - Agent 服务页手工链路：
   - 通过页面登记 `ui-release-test`
   - 通过页面执行 `release`
-  - 结果截图：`src/web/visual-qa/agent-services/manual-flow-register-release.png`
-- 先前链路仍保留：
-  - 分组页服务改名、停止、重新启动
-  - Agent 服务页显示改名后的受管服务名称
+  - 通过页面把 `127.0.0.1:18110:http` 纳入管理
+  - 结果截图：
+    - `src/web/visual-qa/agent-services/manual-flow-register-release.png`
+    - `src/web/visual-qa/agent-services/manual-flow-claim.png`
+- 数据核对：
+  - `127.0.0.1:5173:http` 的 `iconUrl` 已回到 `/api/icon-assets/<id>/content`
+  - `icon_assets` 表里同时能看到 `auto-favicon` 与 `custom-upload` 记录
 
 ## 已知限制
 
-- Agent 服务页“登记后立即启动”目前仍是可用性优先做法，依赖表单底部复选框；没有更复杂的多步骤引导
-- 本地图标上传当前直接把 data URL 写进 `Service.iconUrl`，还没有进入 `IconAsset` + 本地文件落库链路
-- `release` 已做页面级回归，但“注册后自动启动再 release”这一条组合链路本轮没有单独补
+- 本地图标上传已经进入 `IconAsset` + 本地文件，但还没有做旧图标清理和更完整的去重策略说明
+- Agent 服务页 claim 链路已打通，但“登记后自动启动再 release”这一条组合链路本轮没有单独补

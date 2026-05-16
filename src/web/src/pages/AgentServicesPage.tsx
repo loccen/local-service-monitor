@@ -11,8 +11,10 @@ import {
 import { type FormEvent, useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
+  claimManagedService,
   listManagedServices,
   listMcpCalls,
+  listServices,
   registerManagedService,
   releaseManagedService,
   restartManagedService,
@@ -22,6 +24,7 @@ import {
 import type { RuntimeController } from "../data/runtime";
 import { useApiResource } from "../data/useApiResource";
 import {
+  getServiceDisplayName,
   matchesStatusBucket,
   toCallRecord,
   toManagedServiceDetailFields,
@@ -51,14 +54,16 @@ export function AgentServicesPage() {
   const pageResource = useApiResource(
     [],
     async (signal) => {
-      const [managedResponse, mcpResponse] = await Promise.all([
+      const [managedResponse, mcpResponse, serviceResponse] = await Promise.all([
         listManagedServices(signal),
-        listMcpCalls(signal, { limit: 100 })
+        listMcpCalls(signal, { limit: 100 }),
+        listServices(signal)
       ]);
 
       return {
         managedServices: managedResponse.managedServices,
-        mcpCalls: mcpResponse.mcpCalls
+        mcpCalls: mcpResponse.mcpCalls,
+        services: serviceResponse.services
       };
     },
     { pollMs: 30_000 }
@@ -68,6 +73,8 @@ export function AgentServicesPage() {
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
   const [logTab, setLogTab] = useState<"stdout" | "stderr">("stdout");
   const [showRegisterForm, setShowRegisterForm] = useState(false);
+  const [registerMode, setRegisterMode] = useState<"register" | "claim">("register");
+  const [claimSourceId, setClaimSourceId] = useState("");
   const [registerForm, setRegisterForm] = useState({
     serviceName: "",
     displayName: "",
@@ -124,6 +131,10 @@ export function AgentServicesPage() {
   const selectedCalls = (pageResource.data?.mcpCalls ?? [])
     .filter((call) => (selectedService ? call.managedServiceId === selectedService.id : true))
     .slice(0, 20);
+  const discoveredServices = (pageResource.data?.services ?? []).filter(
+    (service) => service.managedBy !== "lsm-mcp"
+  );
+  const selectedClaimSource = discoveredServices.find((service) => service.id === claimSourceId) ?? null;
 
   function openUrl(url: string | null) {
     if (!url) {
@@ -134,6 +145,8 @@ export function AgentServicesPage() {
   }
 
   function resetRegisterForm() {
+    setRegisterMode("register");
+    setClaimSourceId("");
     setRegisterForm({
       serviceName: "",
       displayName: "",
@@ -146,6 +159,34 @@ export function AgentServicesPage() {
       envText: "",
       startAfterRegister: true
     });
+  }
+
+  function toServiceNameSeed(value: string): string {
+    return value
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "service";
+  }
+
+  function applyClaimSource(serviceId: string) {
+    const source = discoveredServices.find((item) => item.id === serviceId);
+    setClaimSourceId(serviceId);
+
+    if (!source) {
+      return;
+    }
+
+    setRegisterForm((current) => ({
+      ...current,
+      serviceName: current.serviceName || toServiceNameSeed(source.serviceName ?? source.displayName ?? source.url),
+      displayName: current.displayName || getServiceDisplayName(source),
+      command: current.command || source.processCommand || source.processName || "",
+      desiredPort: current.desiredPort || String(source.port),
+      url: current.url || source.url,
+      healthCheckUrl: current.healthCheckUrl || source.healthCheckUrl || source.url
+    }));
   }
 
   function parseEnvText(value: string): Record<string, string> | undefined {
@@ -212,17 +253,22 @@ export function AgentServicesPage() {
 
   async function submitRegisterForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    const serviceName = registerForm.serviceName.trim();
-    const projectPath = registerForm.projectPath.trim();
-    const command = registerForm.command.trim();
+    const formData = new FormData(event.currentTarget);
+    const serviceName = String(formData.get("serviceName") ?? registerForm.serviceName).trim();
+    const displayName = String(formData.get("displayName") ?? registerForm.displayName).trim();
+    const projectPath = String(formData.get("projectPath") ?? registerForm.projectPath).trim();
+    const command = String(formData.get("command") ?? registerForm.command).trim();
+    const cwd = String(formData.get("cwd") ?? registerForm.cwd).trim();
+    const desiredPortText = String(formData.get("desiredPort") ?? registerForm.desiredPort).trim();
+    const url = String(formData.get("url") ?? registerForm.url).trim();
+    const healthCheckUrl = String(formData.get("healthCheckUrl") ?? registerForm.healthCheckUrl).trim();
+    const envText = String(formData.get("envText") ?? registerForm.envText);
 
     if (!serviceName || !projectPath || !command) {
       setActionError("服务名称、项目目录和启动命令是必填项。");
       return;
     }
 
-    const desiredPortText = registerForm.desiredPort.trim();
     const desiredPort = desiredPortText ? Number(desiredPortText) : null;
     if (desiredPortText && (!Number.isInteger(desiredPort) || desiredPort === null || desiredPort <= 0)) {
       setActionError("期望端口必须是正整数。");
@@ -237,19 +283,53 @@ export function AgentServicesPage() {
       const registered = await registerManagedService({
         serviceName,
         projectPath,
-        displayName: registerForm.displayName.trim() || null,
+        displayName: displayName || null,
         command,
-        cwd: registerForm.cwd.trim() || undefined,
-        desiredPort,
-        url: registerForm.url.trim() || null,
-        healthCheckUrl: registerForm.healthCheckUrl.trim() || null,
-        env: parseEnvText(registerForm.envText)
+        cwd: cwd || undefined,
+        desiredPort: registerMode === "claim" ? null : desiredPort,
+        url: registerMode === "claim" ? null : url || null,
+        healthCheckUrl: registerMode === "claim" ? null : healthCheckUrl || null,
+        env: parseEnvText(envText)
       });
 
       let finalMessage = registered.message;
       let managedServiceId = registered.managedService?.id ?? null;
 
-      if (registerForm.startAfterRegister && managedServiceId) {
+      if (registerMode === "claim") {
+        const claimSourceIdFromForm = String(formData.get("claimSourceId") ?? "");
+        const resolvedClaimSource = selectedClaimSource
+          ?? discoveredServices.find((service) => service.id === claimSourceIdFromForm)
+          ?? discoveredServices.find((service) => service.url === (url || null))
+          ?? discoveredServices.find(
+            (service) =>
+              desiredPortText.length > 0 &&
+              service.port === Number(desiredPortText)
+          );
+
+        const claimPort = resolvedClaimSource?.port ?? desiredPort;
+
+        if (!managedServiceId || claimPort === null) {
+          throw new Error("纳入现有服务时必须能定位到当前运行端口。");
+        }
+
+        const claimed = await claimManagedService(managedServiceId, {
+          projectPath,
+          serviceName,
+          displayName: displayName || null,
+          command,
+          cwd: cwd || undefined,
+          desiredPort,
+          actualPort: claimPort,
+          url: url || resolvedClaimSource?.url || null,
+          healthCheckUrl:
+            healthCheckUrl || resolvedClaimSource?.healthCheckUrl || resolvedClaimSource?.url || url || null,
+          pid: resolvedClaimSource?.processId,
+          env: parseEnvText(envText)
+        });
+
+        finalMessage = `${registered.message} ${claimed.message}`.trim();
+        managedServiceId = claimed.managedService?.id ?? managedServiceId;
+      } else if (registerForm.startAfterRegister && managedServiceId) {
         const started = await startManagedService(managedServiceId);
         finalMessage = `${registered.message} ${started.message}`.trim();
       }
@@ -602,6 +682,7 @@ export function AgentServicesPage() {
                 <span>服务名称</span>
                 <div className="field-shell__control">
                   <input
+                    name="serviceName"
                     onChange={(event) => setRegisterForm((current) => ({ ...current, serviceName: event.target.value }))}
                     placeholder="例如 frontend"
                     value={registerForm.serviceName}
@@ -612,6 +693,7 @@ export function AgentServicesPage() {
                 <span>显示名称</span>
                 <div className="field-shell__control">
                   <input
+                    name="displayName"
                     onChange={(event) => setRegisterForm((current) => ({ ...current, displayName: event.target.value }))}
                     placeholder="例如 商城前端"
                     value={registerForm.displayName}
@@ -622,6 +704,7 @@ export function AgentServicesPage() {
                 <span>项目目录</span>
                 <div className="field-shell__control">
                   <input
+                    name="projectPath"
                     onChange={(event) => setRegisterForm((current) => ({ ...current, projectPath: event.target.value }))}
                     placeholder="/Users/loccen/code/project"
                     value={registerForm.projectPath}
@@ -632,6 +715,7 @@ export function AgentServicesPage() {
                 <span>工作目录</span>
                 <div className="field-shell__control">
                   <input
+                    name="cwd"
                     onChange={(event) => setRegisterForm((current) => ({ ...current, cwd: event.target.value }))}
                     placeholder="留空时使用项目目录"
                     value={registerForm.cwd}
@@ -642,6 +726,7 @@ export function AgentServicesPage() {
                 <span>启动命令</span>
                 <div className="field-shell__control">
                   <input
+                    name="command"
                     onChange={(event) => setRegisterForm((current) => ({ ...current, command: event.target.value }))}
                     placeholder="例如 pnpm dev -- --port 5173"
                     value={registerForm.command}
@@ -652,6 +737,7 @@ export function AgentServicesPage() {
                 <span>期望端口</span>
                 <div className="field-shell__control">
                   <input
+                    name="desiredPort"
                     inputMode="numeric"
                     onChange={(event) => setRegisterForm((current) => ({ ...current, desiredPort: event.target.value }))}
                     placeholder="例如 5173"
@@ -663,6 +749,7 @@ export function AgentServicesPage() {
                 <span>服务 URL</span>
                 <div className="field-shell__control">
                   <input
+                    name="url"
                     onChange={(event) => setRegisterForm((current) => ({ ...current, url: event.target.value }))}
                     placeholder="例如 http://127.0.0.1:5173"
                     value={registerForm.url}
@@ -673,6 +760,7 @@ export function AgentServicesPage() {
                 <span>健康检查 URL</span>
                 <div className="field-shell__control">
                   <input
+                    name="healthCheckUrl"
                     onChange={(event) => setRegisterForm((current) => ({ ...current, healthCheckUrl: event.target.value }))}
                     placeholder="例如 http://127.0.0.1:5173/health"
                     value={registerForm.healthCheckUrl}
@@ -683,19 +771,56 @@ export function AgentServicesPage() {
                 <span>环境变量</span>
                 <div className="field-shell__control field-shell__control--textarea">
                   <textarea
+                    name="envText"
                     onChange={(event) => setRegisterForm((current) => ({ ...current, envText: event.target.value }))}
                     placeholder={"每行一个 KEY=VALUE，例如\nPORT=5173\nNODE_ENV=development"}
                     value={registerForm.envText}
                   />
                 </div>
               </label>
+              <div className="inline-form-segment field-shell--full">
+                <button
+                  className={registerMode === "register" ? "button button--primary" : "button button--ghost"}
+                  onClick={() => setRegisterMode("register")}
+                  type="button"
+                >
+                  登记并启动
+                </button>
+                <button
+                  className={registerMode === "claim" ? "button button--primary" : "button button--ghost"}
+                  onClick={() => setRegisterMode("claim")}
+                  type="button"
+                >
+                  纳入现有服务
+                </button>
+              </div>
+              {registerMode === "claim" ? (
+                <label className="field-shell field-shell--full">
+                  <span>发现服务</span>
+                  <div className="field-shell__control">
+                    <select
+                      name="claimSourceId"
+                      onChange={(event) => applyClaimSource(event.target.value)}
+                      value={claimSourceId}
+                    >
+                      <option value="">请选择一个发现服务</option>
+                      {discoveredServices.map((service) => (
+                        <option key={service.id} value={service.id}>
+                          {getServiceDisplayName(service)} / {service.url}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </label>
+              ) : null}
               <label className="checkbox-row field-shell--full">
                 <input
                   checked={registerForm.startAfterRegister}
+                  disabled={registerMode === "claim"}
                   onChange={(event) => setRegisterForm((current) => ({ ...current, startAfterRegister: event.target.checked }))}
                   type="checkbox"
                 />
-                <span>登记后立即启动服务</span>
+                <span>{registerMode === "claim" ? "纳入现有服务时不再重复启动" : "登记后立即启动服务"}</span>
               </label>
               <div className="inline-form-actions field-shell--full">
                 <button className="button button--primary" disabled={pendingAction === "register"} type="submit">

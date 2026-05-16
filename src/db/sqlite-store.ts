@@ -646,6 +646,10 @@ function createRepositoryBundle(database: DatabaseSync): RepositoryBundle {
       }
     },
     iconAssets: {
+      get(id) {
+        const statement = database.prepare("SELECT * FROM icon_assets WHERE id = ?");
+        return mapSingle(statement.get(id), mapIconAsset);
+      },
       listByService(serviceId) {
         const statement = serviceId === null
           ? database.prepare(

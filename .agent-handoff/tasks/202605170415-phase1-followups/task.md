@@ -2,7 +2,7 @@
 
 - Task ID: `202605170415-phase1-followups`
 - Created At: `2026-05-17T04:19:13+08:00`
-- Updated At: `2026-05-17T06:10:00+08:00`
+- Updated At: `2026-05-17T07:05:00+08:00`
 - Status: `handoff-ready`
 
 ## 目标
@@ -13,8 +13,8 @@
 - 完成后的可见结果：
   - `Groups` / `Agent Services` 已有通过的 visual QA 报告。
   - 分组页与 Agent 服务页已经具备真实页面动作，不再只是展示层。
-  - Agent 服务页已经有登记表单和 `release` 回归。
-  - 分组页已经具备成员增删与图标设置交互。
+  - 图标已经进入正式 `IconAsset` + 本地内容路由链路。
+  - Agent 服务页已经有 `claim existing service` 页面级链路。
 
 ## 范围
 
@@ -24,10 +24,11 @@
   - `src/scanners/` 的误判修复与回归测试。
   - npm 打包安装验收链和仓库内证据。
   - `image2code-skill` visual QA runner 在 `Groups` / `Agent Services` 上的真实报告。
+  - `IconAsset` 本地文件保存、内容路由、自定义上传和自动 favicon 回填。
 - 本轮仍未完成：
-  - 图标正式落盘链路（`IconAsset` + 本地文件）。
-  - 未登记扫描服务手动纳入管理的页面级链路。
-  - favicon 本地缓存、`arp` / `dns-sd` 辅助发现、刷新模式与更细粒度取消。
+  - 图标资产清理 / 去重 / 历史 remote icon 迁入。
+  - 组合业务链路的更深回归，例如“登记后自动启动再 release”。
+  - `arp` / `dns-sd` 辅助发现、刷新模式与更细粒度取消。
 
 ## 事实源
 
@@ -43,12 +44,12 @@
 
 ## 关键决策
 
-- 决策：`Groups` / `Agent Services` 的视觉验收必须回到 `image2code-skill` runner，而不是只看浏览器截图主观判断。
-- 原因：仓库规则已经明确这两页的视觉或节点契约变更要同步 `ui-spec` 并保留 visual QA 产物。
-- 决策：Agent 服务页登记表单改为浮层，而不是继续放在主内容流里。
-- 原因：表单在主内容流中会压住表格和日志区，连提交按钮都容易被下方内容遮挡。
-- 决策：分组页图标设置这轮先把页面交互打通，但不伪装成 `IconAsset` 正式链路已经完成。
-- 原因：当前仍只是 `Service.iconUrl` / `iconSource` 级别，和真正的本地文件落盘不是一回事。
+- 决策：图标正式链路要落到后端 `IconAsset` 和本地文件，不再允许前端继续把 `data:` URL 直接当最终方案。
+- 原因：数据模型和扫描设计都要求自动 / 自定义图标进入本地数据目录，且可被后续缓存、去重和回填。
+- 决策：`claim existing service` 要求先登记不占端口的受管记录，再执行 claim。
+- 原因：如果先带端口做“登记服务意图”，会被端口冲突前置挡住，根本进不到 claim。
+- 决策：`Groups` / `Agent Services` 的视觉验收继续使用 `image2code-skill` runner，不回到主观截图判断。
+- 原因：项目规则明确要求节点契约、`ui-spec` 与 visual QA 产物一起维护。
 
 ## 验收标准
 
@@ -84,14 +85,21 @@
       - 服务改名
       - 成员添加 / 移除
       - managed service 启停
-      - 自定义图标 URL / 本地图标上传入口
+      - 自定义图标 URL / 本地图标上传
+      - 自动 favicon 切回
     - Agent 服务页已补：
       - 登记表单
       - start / stop / restart / release
+      - claim existing service
       - MCP 调用记录与结构化返回预览
+  - 图标链路：
+    - 自定义上传进入 `IconAsset` + 本地文件
+    - 自动 favicon 回填到 `/api/icon-assets/<id>/content`
+    - 扫描新写入的服务图标也会尝试本地缓存
   - 运行时：
     - 修复 `useApiResource` 自我 abort 导致页面一直停在 `loading`
     - 修复受管服务镜像改名会被 refresh 覆盖回旧值，并补 `tests/unit/runtime.test.ts`
+    - 修复 `claimExistingService` 只给端口时对 `::1` / 本机现有进程的定位问题
   - 扫描识别：
     - 不再把本项目面板误判成 `spring-boot`
     - 不再把前端回退路由返回的 `/v2/` 误判成 `docker-registry`
@@ -101,14 +109,14 @@
     - 新增 `verify-package-install` 自动验收脚本
     - 已实测 `npm pack`、隔离式全局安装、安装后的 `lsm doctor`、`lsm serve`、`lsm-mcp`
 - 未完成：
-  - 本地图标上传当前仍是 data URL 直存，没有走 `IconAsset` + 本地文件落盘链路
-  - Agent 服务页还没有“未登记扫描服务手动纳入管理”的页面级链路
-  - `arp` / `dns-sd` 辅助发现、刷新模式深化、更细粒度取消仍未做
+  - 旧图标清理、去重策略、历史 remote icon 迁入
+  - “登记后自动启动再 release” 这类组合链路回归
+  - `arp` / `dns-sd` 辅助发现、刷新模式深化、更细粒度取消
 - 阻塞：
   - 当前没有硬阻塞
 
 ## 下一步
 
-1. 先把图标正式链路补成 `IconAsset` + 本地文件落盘，而不是继续停在 data URL
-2. 再补“未登记扫描服务手动纳入管理”与 `claim existing service` 的页面级链路
+1. 先补图标资产治理：清理 / 去重 / 历史 remote icon 迁入
+2. 再补“登记后自动启动再 release”的组合链路回归
 3. 之后继续 `arp`、`dns-sd`、刷新模式和更细粒度取消

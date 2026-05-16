@@ -240,6 +240,21 @@ function createRuntimeStub(): LsmRuntimeOperations {
         ]
       };
     },
+    async getIconAssetContent() {
+      return {
+        asset: {
+          id: "icon-1",
+          serviceId: "service-1",
+          source: "custom-upload",
+          sourceUrl: null,
+          localPath: "/tmp/icon.png",
+          mimeType: "image/png",
+          hash: "hash-1",
+          createdAt: "2026-05-17T10:00:00.000Z"
+        },
+        bytes: Buffer.from("icon")
+      };
+    },
     async getManagedService() {
       return {
         managedService,
@@ -363,6 +378,32 @@ function createRuntimeStub(): LsmRuntimeOperations {
         status: "stopped",
         message: "已停止。",
         managedService
+      };
+    },
+    async syncServiceAutoIcon() {
+      return {
+        ...service,
+        iconUrl: "/api/icon-assets/icon-1/content",
+        iconSource: "auto"
+      };
+    },
+    async uploadServiceIcon() {
+      return {
+        asset: {
+          id: "icon-1",
+          serviceId: "service-1",
+          source: "custom-upload",
+          sourceUrl: null,
+          localPath: "/tmp/icon.png",
+          mimeType: "image/png",
+          hash: "hash-1",
+          createdAt: "2026-05-17T10:00:00.000Z"
+        },
+        service: {
+          ...service,
+          iconUrl: "/api/icon-assets/icon-1/content",
+          iconSource: "custom"
+        }
       };
     },
     async updateConfig(input) {
@@ -529,6 +570,28 @@ describe("REST API 聚合层", () => {
       expect(openServiceResponse.status).toBe(200);
       expect((await readJson(openServiceResponse)).url).toBe("http://127.0.0.1:5173");
 
+      const uploadIconResponse = await fetch(`${baseUrl}/api/services/service-1/icon-upload`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json"
+        },
+        body: JSON.stringify({
+          dataUrl: "data:image/png;base64,aWNvbg=="
+        })
+      });
+      expect(uploadIconResponse.status).toBe(201);
+      expect((((await readJson(uploadIconResponse)).service as Record<string, unknown>).iconSource)).toBe("custom");
+
+      const syncAutoIconResponse = await fetch(`${baseUrl}/api/services/service-1/icon-sync-auto`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json"
+        },
+        body: JSON.stringify({})
+      });
+      expect(syncAutoIconResponse.status).toBe(200);
+      expect((((await readJson(syncAutoIconResponse)).service as Record<string, unknown>).iconSource)).toBe("auto");
+
       const createGroupResponse = await fetch(`${baseUrl}/api/groups`, {
         method: "POST",
         headers: {
@@ -581,6 +644,9 @@ describe("REST API 聚合层", () => {
       const managedLogsResponse = await fetch(`${baseUrl}/api/managed-services/managed-1/logs?maxLines=10&maxBytes=2048`);
       expect(managedLogsResponse.status).toBe(200);
       expect((await readJson(managedLogsResponse)).maxLines).toBe(10);
+
+      const iconContentResponse = await fetch(`${baseUrl}/api/icon-assets/icon-1/content`);
+      expect(iconContentResponse.status).toBe(200);
 
       const registerManagedResponse = await fetch(`${baseUrl}/api/managed-services`, {
         method: "POST",

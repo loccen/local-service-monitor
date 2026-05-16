@@ -997,6 +997,12 @@ input {
   margin-bottom: 12px;
 }
 
+.inline-form-segment {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .checkbox-row {
   display: flex;
   align-items: center;

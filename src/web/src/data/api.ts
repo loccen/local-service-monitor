@@ -143,6 +143,35 @@ export async function updateService(
   });
 }
 
+export async function uploadServiceIcon(
+  serviceId: string,
+  dataUrl: string
+): Promise<{ service: Service }> {
+  const result = await sendJson<{ service: Service } | { service: Service; asset: unknown }>(
+    `/api/services/${encodeURIComponent(serviceId)}/icon-upload`,
+    {
+      method: "POST",
+      body: JSON.stringify({ dataUrl })
+    }
+  );
+
+  return {
+    service: result.service
+  };
+}
+
+export async function syncServiceAutoIcon(
+  serviceId: string
+): Promise<{ service: Service }> {
+  return sendJson<{ service: Service }>(
+    `/api/services/${encodeURIComponent(serviceId)}/icon-sync-auto`,
+    {
+      method: "POST",
+      body: JSON.stringify({})
+    }
+  );
+}
+
 export async function updateGroup(
   groupId: string,
   input: {
@@ -194,6 +223,31 @@ export async function registerManagedService(input: {
     method: "POST",
     body: JSON.stringify(input)
   });
+}
+
+export async function claimManagedService(
+  managedServiceId: string,
+  input: {
+    projectPath: string;
+    serviceName: string;
+    displayName?: string | null;
+    command: string;
+    cwd?: string;
+    desiredPort?: number | null;
+    actualPort?: number | null;
+    url?: string | null;
+    healthCheckUrl?: string | null;
+    pid?: number | null;
+    env?: Record<string, string>;
+  }
+): Promise<ApiManagedServiceOperationResult> {
+  return sendJson<ApiManagedServiceOperationResult>(
+    `/api/managed-services/${encodeURIComponent(managedServiceId)}/claim`,
+    {
+      method: "POST",
+      body: JSON.stringify(input)
+    }
+  );
 }
 
 export async function startManagedService(
