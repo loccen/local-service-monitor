@@ -1,0 +1,218 @@
+# 本机与局域网 Web 服务自动发现工具实施计划
+
+## 目标
+
+构建一个可在本机运行的服务发现工具，用于自动检测本机和当前局域网内的 Web 服务，并按主机归类展示。工具需要识别服务类型、保存历史结果，并提供中文 Web 面板与 CLI。
+
+第一版不依赖 `nmap`，不要求 root 权限。扫描能力使用 Node.js 自带 TCP 连接、HTTP/HTTPS 请求，以及 macOS 可用的 `lsof`、`arp`、`dns-sd` 作为辅助来源。
+
+## 已确认决策
+
+- 技术栈：Node.js + TypeScript。
+- 产品形态：Web 面板 + CLI。
+- 默认扫描范围：当前主机所在子网，例如 `192.168.31.0/24`，后续允许配置其它 CIDR。
+- 端口策略：本机读取全部监听端口；局域网定时扫描使用常见 Web 端口、历史已发现端口和辅助发现端口；全端口扫描通过手动触发。
+- 服务识别：使用 HTTP 指纹，根据状态码、页面标题、响应头、重定向、少量常见路径和页面特征识别服务类型。
+- 数据保存：使用本地 SQLite 保存主机、服务、扫描任务和历史状态。
+- 自动扫描：启动后执行一次轻量扫描，之后按配置间隔定时扫描；默认间隔 10 分钟。
+- 语言：界面、文档、错误信息默认中文。
+
+## 项目结构
+
+建议创建以下结构：
+
+```text
+src/
+  cli/       # 命令行入口
+  core/      # 网卡识别、CIDR、端口探测、HTTP 指纹、扫描调度
+  db/        # SQLite schema、读写仓储、迁移
+  server/    # REST API、静态资源服务、扫描任务接口
+  web/       # Vite + React 中文面板
+tests/
+  unit/
+  integration/
+docs/
+```
+
+可先用一个 npm workspace 或单包项目实现，不需要一开始拆成多包。
+
+## 核心能力
+
+### 主机发现
+
+- 读取本机网卡，识别当前默认路由对应的 IPv4 地址和 CIDR。
+- 使用 `lsof -nP -iTCP -sTCP:LISTEN` 获取本机全部监听端口、进程名、PID 和绑定地址。
+- 使用 TCP 连接探测局域网目标主机的端口开放情况。
+- 使用 `arp -a` 补充局域网主机和 MAC 地址。
+- 使用 `dns-sd` 作为 mDNS 辅助来源，必须设置超时或子进程生命周期管理，避免扫描任务被持续监听阻塞。
+
+### 扫描模式
+
+- `quick`：轻量扫描。本机全部监听端口；局域网扫描常见 Web 端口、历史已发现端口和辅助发现端口。
+- `full`：手动全端口扫描。对指定 CIDR 扫描 `1-65535`，必须有进度、并发限制、超时和取消能力。
+- `refresh`：复查已发现服务，更新在线状态、标题、服务类型和最近发现时间。
+
+默认定时任务只运行 `quick` 或 `refresh`，不要高频运行 `full`。
+
+### 服务识别
+
+对每个开放端口按以下顺序探测：
+
+1. 尝试 HTTP。
+2. HTTP 失败或出现 TLS 特征时尝试 HTTPS。
+3. 读取状态码、标题、响应头、重定向地址和正文前部片段。
+4. 对少量常见路径做补充探测，例如 `/`, `/favicon.ico`, `/actuator/health`, `/api/health`, `/metrics`, `/login`。
+5. 根据规则计算服务类型、置信度和证据。
+
+首版内置识别规则：
+
+- Vite / Vue / React 本地开发服务。
+- Next.js。
+- Spring Boot / Actuator。
+- Grafana。
+- Jenkins。
+- Nginx。
+- Apache。
+- Docker Registry。
+- Prometheus。
+- Uptime Kuma。
+- OpenWebUI。
+- 常见 NAS、路由器和管理后台登录页。
+
+无法识别时显示为“未知 Web 服务”，但仍保留 URL、标题、响应头和状态码。
+
+## 数据模型
+
+### Host
+
+- `address`：IP 地址。
+- `hostname`：主机名或 mDNS 名称，可为空。
+- `mac`：MAC 地址，可为空。
+- `sources`：发现来源，例如 `local-listen`、`tcp-scan`、`arp`、`mdns`。
+- `firstSeen`：首次发现时间。
+- `lastSeen`：最近发现时间。
+
+### Service
+
+- `hostAddress`：主机 IP。
+- `port`：端口。
+- `protocol`：`http` 或 `https`。
+- `url`：可访问地址。
+- `statusCode`：HTTP 状态码。
+- `title`：页面标题。
+- `serverHeader`：`Server` 响应头。
+- `serviceType`：识别出的服务类型。
+- `confidence`：识别置信度，建议 `0-100`。
+- `evidence`：识别证据摘要。
+- `firstSeen`：首次发现时间。
+- `lastSeen`：最近发现时间。
+- `lastStatus`：`online`、`offline`、`unknown`。
+
+### ScanRun
+
+- `id`：扫描任务 ID。
+- `mode`：`quick`、`full`、`refresh`。
+- `targets`：目标 CIDR 或主机列表。
+- `status`：`pending`、`running`、`completed`、`failed`、`cancelled`。
+- `startedAt`：开始时间。
+- `finishedAt`：结束时间。
+- `progress`：进度信息。
+- `counts`：发现主机数、服务数、失败数。
+
+## CLI 接口
+
+建议提供以下命令：
+
+```bash
+lsm serve
+lsm scan --mode quick
+lsm scan --mode full --target 192.168.31.0/24
+lsm hosts
+lsm services
+lsm export --format json
+lsm export --format csv
+```
+
+`serve` 启动后台扫描服务和 Web 面板。`scan` 可在不启动面板时直接运行扫描并输出摘要。
+
+## REST API
+
+首版提供以下接口：
+
+- `GET /api/hosts`：按主机返回服务列表。
+- `GET /api/services`：平铺返回服务列表。
+- `POST /api/scans`：创建扫描任务，参数包含 `mode`、`targetCidrs`、`ports`。
+- `GET /api/scans/:id`：查看扫描任务状态、进度和统计。
+- `POST /api/scans/:id/cancel`：取消扫描任务。
+- `GET /api/config`：读取配置。
+- `PATCH /api/config`：修改子网、端口、扫描间隔、并发和超时。
+
+## Web 面板
+
+首屏直接展示工具主体，不做营销页。推荐布局：
+
+- 顶部工具栏：当前子网、最近扫描时间、手动扫描按钮、全端口扫描按钮、配置入口。
+- 左侧主机列表：按 IP 分组，显示主机名、在线服务数、最近发现时间。
+- 右侧服务表格：URL、端口、协议、标题、服务类型、置信度、状态、最近在线时间。
+- 详情抽屉：响应头、识别证据、历史变化、进程信息。
+- 扫描任务面板：当前任务进度、队列、取消按钮、失败原因。
+
+全端口扫描按钮需要明确显示这是耗时任务，并展示进度；但不要在文案里夸大风险或制造恐吓。
+
+## 配置默认值
+
+- 默认 CIDR：自动读取默认路由网卡。
+- 常见 Web 端口：`80, 443, 3000, 3001, 5000, 5173, 5174, 8000, 8080, 8081, 8443, 9000, 9090, 18080, 18081`。
+- TCP 连接超时：`800ms`。
+- HTTP 请求超时：`1500ms`。
+- 局域网并发：默认 `128`，允许配置。
+- 定时扫描间隔：默认 `10` 分钟。
+- 数据目录：默认使用项目内 `.data/`，加入 `.gitignore`。
+
+## 验收标准
+
+- `npm test` 通过。
+- `npm run build` 通过。
+- 能启动 `lsm serve` 并打开中文 Web 面板。
+- 能扫描 `127.0.0.1` 上的本地 Web 服务，显示标题、协议、端口和服务类型。
+- 能对当前子网执行轻量扫描，结果按主机分组。
+- 能手动启动全端口扫描，并在面板或 CLI 中看到进度、完成状态和结果。
+- SQLite 中能保留历史记录，服务下线后能显示最近在线时间。
+
+## 测试计划
+
+- 单元测试：
+  - CIDR 解析和网卡选择。
+  - 端口范围解析和并发限制。
+  - HTTP 标题提取、响应头读取、HTTPS 探测。
+  - 指纹规则匹配和置信度计算。
+  - SQLite 插入、更新和状态变化。
+- 集成测试：
+  - 启动多个本地 mock HTTP/HTTPS 服务，验证扫描结果。
+  - 使用 `127.0.0.1/32` 和指定端口测试 CLI，不扫描真实局域网。
+  - 验证 `quick`、`full`、`refresh` 三种模式的任务状态。
+- 手动测试：
+  - 启动面板后确认主机列表、服务表格和详情抽屉显示正常。
+  - 对本机当前监听端口跑一次扫描，确认能识别常见 Node、Vite、Java/Spring 服务。
+
+## 实施顺序
+
+1. 初始化 Node + TypeScript 项目、测试框架、构建脚本和 `.gitignore`。
+2. 实现配置读取、网卡识别、CIDR 与端口范围工具。
+3. 实现 TCP 端口探测和 HTTP/HTTPS 指纹识别。
+4. 实现 SQLite schema、迁移和读写仓储。
+5. 实现扫描任务调度、进度、取消和历史更新。
+6. 实现 CLI。
+7. 实现 REST API。
+8. 实现中文 Web 面板。
+9. 补齐测试、构建验证和本机扫描验收。
+
+## 注意事项
+
+- 全端口扫描不作为高频自动任务，避免长时间占用网络和 CPU。
+- 不保存响应正文全文，只保存标题、头信息和短证据摘要。
+- 不保存密钥、cookie、完整日志或其它敏感内容。
+- 不主动尝试登录，不提交表单，不爬取业务数据。
+- 对 HTTPS 自签证书允许探测，但不要把证书错误当成服务不可用。
+- 对超时和拒绝连接要记录为扫描结果，不应让单个主机影响整个任务。
+
