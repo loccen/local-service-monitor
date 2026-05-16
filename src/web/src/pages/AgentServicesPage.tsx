@@ -3,49 +3,155 @@ import {
   FolderOpen,
   Info,
   Pause,
-  Play,
   Power,
   RefreshCw,
   Search
 } from "lucide-react";
-import { agentServicesPageData, currentScanSummary } from "../mockData";
+import { useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
+import { listManagedServices, listMcpCalls } from "../data/api";
+import type { RuntimeController } from "../data/runtime";
+import { useApiResource } from "../data/useApiResource";
+import {
+  matchesStatusBucket,
+  toCallRecord,
+  toManagedServiceDetailFields,
+  toManagedServiceRow,
+  toScanSummary,
+  toStatusBuckets,
+  toStructuredPreview
+} from "../data/view-models";
 import {
   FieldShell,
   KeyValueList,
   ScanSummaryCard,
   SectionCard,
   ServiceIcon,
+  StateMessage,
   StatusBadge
 } from "../ui";
 
 function renderActionIcon(action: string) {
   if (action === "open") return <FolderOpen size={16} />;
-  if (action === "refresh" || action === "restart") return <RefreshCw size={16} />;
-  if (action === "stop") return <Power size={16} />;
-  if (action === "start") return <Play size={16} />;
   if (action === "detail") return <Info size={16} />;
   return <Pause size={16} />;
 }
 
 export function AgentServicesPage() {
+  const runtime = useOutletContext<RuntimeController>();
+  const pageResource = useApiResource(
+    [],
+    async (signal) => {
+      const [managedResponse, mcpResponse] = await Promise.all([
+        listManagedServices(signal),
+        listMcpCalls(signal, { limit: 100 })
+      ]);
+
+      return {
+        managedServices: managedResponse.managedServices,
+        mcpCalls: mcpResponse.mcpCalls
+      };
+    },
+    { pollMs: 30_000 }
+  );
+  const [searchText, setSearchText] = useState("");
+  const [selectedBucketId, setSelectedBucketId] = useState("all");
+  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const [logTab, setLogTab] = useState<"stdout" | "stderr">("stdout");
+  const scanSummary = toScanSummary(runtime.resource.data);
+  const managedServices = pageResource.data?.managedServices ?? [];
+  const statusBuckets = toStatusBuckets(managedServices);
+  const filteredServices = managedServices.filter((service) => {
+    if (!matchesStatusBucket(service, selectedBucketId)) {
+      return false;
+    }
+
+    const keyword = searchText.trim().toLowerCase();
+    if (!keyword) {
+      return true;
+    }
+
+    return [
+      service.displayName ?? "",
+      service.serviceName,
+      service.agentName,
+      service.projectPath,
+      service.actualPort ? String(service.actualPort) : "",
+      service.desiredPort ? String(service.desiredPort) : ""
+    ].join(" ").toLowerCase().includes(keyword);
+  });
+
+  useEffect(() => {
+    if (filteredServices.length === 0) {
+      if (selectedServiceId !== null) {
+        setSelectedServiceId(null);
+      }
+      return;
+    }
+
+    if (!selectedServiceId || !filteredServices.some((service) => service.id === selectedServiceId)) {
+      setSelectedServiceId(filteredServices[0]!.id);
+    }
+  }, [filteredServices, selectedServiceId]);
+
+  const selectedService = filteredServices.find((service) => service.id === selectedServiceId) ?? filteredServices[0] ?? null;
+  const selectedRow = selectedService ? toManagedServiceRow(selectedService) : null;
+  const selectedCalls = (pageResource.data?.mcpCalls ?? [])
+    .filter((call) => (selectedService ? call.managedServiceId === selectedService.id : true))
+    .slice(0, 20);
+
+  function openUrl(url: string | null) {
+    if (!url) {
+      return;
+    }
+
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+
   return (
     <div className="page-grid page-grid--agents" data-ui-id="agent-services-page">
       <div className="page-column page-column--sidebar">
         <SectionCard title="服务状态" dataUiId="agent-status-panel">
-          <div className="status-bucket-list">
-            {agentServicesPageData.statusBuckets.map((bucket) => (
-              <div key={bucket.id} className="status-bucket-list__item">
-                <div className="status-bucket-list__label">
-                  <span className={`status-bullet status-bullet--${bucket.tone}`} />
-                  <span>{bucket.name}</span>
-                </div>
-                <strong>{bucket.count}</strong>
-              </div>
-            ))}
-          </div>
+          {pageResource.error ? (
+            <p className="section-hint section-hint--danger">{pageResource.error}</p>
+          ) : null}
+
+          {pageResource.status === "loading" && !pageResource.data ? (
+            <StateMessage
+              title="正在读取受管服务"
+              description="等待 /api/managed-services 和 /api/mcp-calls 返回。"
+              tone="managed"
+            />
+          ) : null}
+
+          {managedServices.length === 0 && pageResource.status !== "loading" ? (
+            <StateMessage
+              title="还没有受管服务"
+              description="当前仓库里没有由 lsm-mcp 管理的服务实例。"
+            />
+          ) : null}
+
+          {statusBuckets.length > 0 ? (
+            <div className="status-bucket-list">
+              {statusBuckets.map((bucket) => (
+                <button
+                  key={bucket.id}
+                  className={`status-bucket-list__item${bucket.id === selectedBucketId ? " status-bucket-list__item--active" : ""}`}
+                  onClick={() => setSelectedBucketId(bucket.id)}
+                  type="button"
+                >
+                  <div className="status-bucket-list__label">
+                    <span className={`status-bullet status-bullet--${bucket.tone}`} />
+                    <span>{bucket.name}</span>
+                  </div>
+                  <strong>{bucket.count}</strong>
+                </button>
+              ))}
+            </div>
+          ) : null}
         </SectionCard>
 
-        <ScanSummaryCard {...currentScanSummary} />
+        <ScanSummaryCard {...scanSummary} actionDisabled />
       </div>
 
       <div className="page-column page-column--main">
@@ -56,19 +162,23 @@ export function AgentServicesPage() {
             <div className="toolbar-row toolbar-row--dense">
               <label className="search-field search-field--compact">
                 <Search size={16} />
-                <input placeholder="搜索服务名称 / 项目目录 / 端口" readOnly value="" />
+                <input
+                  onChange={(event) => setSearchText(event.target.value)}
+                  placeholder="搜索服务名称 / 项目目录 / 端口"
+                  value={searchText}
+                />
               </label>
-              <button className="button button--select" type="button">
-                全部 Agent
+              <button className="button button--select" disabled type="button">
+                Agent 过滤待补
               </button>
-              <button className="button button--select" type="button">
-                全部状态
+              <button className="button button--select" disabled type="button">
+                当前状态：{statusBuckets.find((bucket) => bucket.id === selectedBucketId)?.name ?? "全部"}
               </button>
-              <button className="button button--primary" type="button">
+              <button className="button button--primary" disabled type="button">
                 <CirclePlus size={16} />
                 注册服务
               </button>
-              <button className="button button--ghost" type="button">
+              <button className="button button--ghost" onClick={pageResource.refresh} type="button">
                 <RefreshCw size={16} />
                 刷新状态
               </button>
@@ -88,113 +198,186 @@ export function AgentServicesPage() {
               <span>操作</span>
             </div>
             <div className="table__body">
-              {agentServicesPageData.rows.map((row, index) => (
-                <div
-                  key={row.id}
-                  className={`table__row${index === 0 ? " table__row--active" : ""}`}
-                >
-                  <span className="table__service-cell">
-                    <ServiceIcon kind={row.icon} />
-                    <strong>{row.name}</strong>
-                  </span>
-                  <span>{row.agent}</span>
-                  <span className="table__path-cell">{row.projectPath}</span>
-                  <span>{row.port}</span>
-                  <span>{row.pid}</span>
-                  <span>
-                    <StatusBadge compact text={row.statusText} tone={row.statusTone} />
-                  </span>
-                  <span>
-                    <StatusBadge compact text={row.healthText} tone={row.healthTone} />
-                  </span>
-                  <span>{row.lastActivity}</span>
-                  <span className="table__actions">
-                    {row.actions.map((action) => (
-                      <button key={action} className="icon-action" type="button" aria-label={action}>
-                        {renderActionIcon(action)}
-                      </button>
-                    ))}
-                  </span>
-                </div>
-              ))}
+              {filteredServices.map((service) => {
+                const row = toManagedServiceRow(service);
+                const active = service.id === selectedService?.id;
+
+                return (
+                  <div
+                    key={row.id}
+                    className={`table__row${active ? " table__row--active" : ""}`}
+                    onClick={() => setSelectedServiceId(service.id)}
+                  >
+                    <span className="table__service-cell">
+                      <ServiceIcon kind={row.icon} />
+                      <strong>{row.name}</strong>
+                    </span>
+                    <span>{row.agent}</span>
+                    <span className="table__path-cell">{row.projectPath}</span>
+                    <span>{row.port}</span>
+                    <span>{row.pid}</span>
+                    <span>
+                      <StatusBadge compact text={row.statusText} tone={row.statusTone} />
+                    </span>
+                    <span>
+                      <StatusBadge compact text={row.healthText} tone={row.healthTone} />
+                    </span>
+                    <span>{row.lastActivity}</span>
+                    <span className="table__actions">
+                      {row.actions.map((action) => (
+                        <button
+                          key={action}
+                          className="icon-action"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            if (action === "open") {
+                              openUrl(service.url);
+                              return;
+                            }
+                            setSelectedServiceId(service.id);
+                          }}
+                          type="button"
+                          aria-label={action}
+                        >
+                          {renderActionIcon(action)}
+                        </button>
+                      ))}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
+
+          {managedServices.length > 0 && filteredServices.length === 0 ? (
+            <div className="section-stack">
+              <StateMessage
+                title="没有匹配的受管服务"
+                description="当前过滤条件下没有结果，清空搜索词或切回“全部”状态可查看所有记录。"
+              />
+            </div>
+          ) : null}
         </SectionCard>
 
         <div className="agent-bottom-grid">
-          <SectionCard title="服务日志： 商城前端（PID 52314）" dataUiId="agent-log-panel">
+          <SectionCard
+            title={selectedService ? `服务日志： ${selectedService.displayName ?? selectedService.serviceName}（PID ${selectedService.pid ?? "--"}）` : "服务日志"}
+            dataUiId="agent-log-panel"
+          >
             <div className="tab-strip">
-              <button className="tab-strip__item tab-strip__item--active" type="button">
+              <button
+                className={`tab-strip__item${logTab === "stdout" ? " tab-strip__item--active" : ""}`}
+                onClick={() => setLogTab("stdout")}
+                type="button"
+              >
                 stdout
               </button>
-              <button className="tab-strip__item" type="button">
+              <button
+                className={`tab-strip__item${logTab === "stderr" ? " tab-strip__item--active" : ""}`}
+                onClick={() => setLogTab("stderr")}
+                type="button"
+              >
                 stderr
               </button>
               <div className="tab-strip__toggle">
-                <span>暂停刷新</span>
-                <button className="icon-action" type="button" aria-label="暂停刷新">
+                <span>自动轮询</span>
+                <button className="icon-action" disabled type="button" aria-label="自动轮询">
                   <Pause size={14} />
                 </button>
               </div>
             </div>
-            <div className="log-columns">
-              <pre>{agentServicesPageData.logLines.join("\n")}</pre>
-              <pre>{agentServicesPageData.stderrLines.join("\n")}</pre>
-            </div>
+            {selectedService ? (
+              <div className="log-columns log-columns--single">
+                <pre>
+                  {logTab === "stdout"
+                    ? selectedService.stdoutTail ?? "当前接口还没有 stdout 摘要。"
+                    : selectedService.stderrTail ?? "当前接口还没有 stderr 摘要。"}
+                </pre>
+              </div>
+            ) : (
+              <StateMessage
+                title="请选择受管服务"
+                description="选中表格中的服务后，这里会展示该服务的日志摘要。"
+              />
+            )}
           </SectionCard>
 
           <SectionCard title="MCP 调用记录（最近 20 条）" dataUiId="agent-calls-panel">
-            <div className="call-list">
-              {agentServicesPageData.calls.map((call) => (
-                <article key={`${call.time}-${call.method}`} className="call-list__item">
-                  <div className="call-list__meta">
-                    <strong>{call.time}</strong>
-                    <span>{call.method}</span>
-                  </div>
-                  <StatusBadge compact text={call.status} tone={call.tone} />
-                  <p>{call.summary}</p>
-                </article>
-              ))}
-            </div>
+            {selectedCalls.length > 0 ? (
+              <div className="call-list">
+                {selectedCalls.map((call) => {
+                  const row = toCallRecord(call);
+
+                  return (
+                    <article key={`${row.time}-${row.method}`} className="call-list__item">
+                      <div className="call-list__meta">
+                        <strong>{row.time}</strong>
+                        <span>{row.method}</span>
+                      </div>
+                      <StatusBadge compact text={row.status} tone={row.tone} />
+                      <p>{row.summary}</p>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <StateMessage
+                title="还没有调用记录"
+                description="当前没有可展示的 MCP 调用摘要，后续执行管理动作后会出现在这里。"
+              />
+            )}
           </SectionCard>
         </div>
       </div>
 
       <aside className="page-column page-column--detail">
         <SectionCard title="服务详情" dataUiId="agent-detail-panel">
-          <div className="detail-header">
-            <ServiceIcon kind="bolt" />
-            <div>
-              <h3>商城前端</h3>
-              <p>lsm-mcp 管理</p>
-            </div>
-            <StatusBadge compact text="在线" tone="online" />
-          </div>
+          {selectedService && selectedRow ? (
+            <>
+              <div className="detail-header">
+                <ServiceIcon kind={selectedRow.icon} />
+                <div>
+                  <h3>{selectedService.displayName ?? selectedService.serviceName}</h3>
+                  <p>lsm-mcp 管理</p>
+                </div>
+                <StatusBadge compact text={selectedRow.statusText} tone={selectedRow.statusTone} />
+              </div>
 
-          <FieldShell label="服务名称" value="商城前端" />
-          <KeyValueList items={agentServicesPageData.detailFields} />
+              <FieldShell label="服务名称" value={selectedService.displayName ?? selectedService.serviceName} />
+              <KeyValueList items={toManagedServiceDetailFields(selectedService)} />
 
-          <div className="detail-footer-actions">
-            <button className="button button--primary" type="button">
-              打开服务
-            </button>
-            <button className="button button--secondary" type="button">
-              <RefreshCw size={16} />
-              重启
-            </button>
-            <button className="button button--danger" type="button">
-              <Power size={16} />
-              停止
-            </button>
-          </div>
+              <div className="detail-footer-actions">
+                <button className="button button--primary" onClick={() => openUrl(selectedService.url)} type="button">
+                  打开服务
+                </button>
+                <button className="button button--secondary" disabled type="button">
+                  <RefreshCw size={16} />
+                  重启
+                </button>
+                <button className="button button--danger" disabled type="button">
+                  <Power size={16} />
+                  停止
+                </button>
+              </div>
 
-          <button className="button button--ghost button--full" type="button">
-            解除管理
-          </button>
+              <button className="button button--ghost button--full" disabled type="button">
+                解除管理
+              </button>
 
-          <SectionCard title="结构化返回预览">
-            <pre className="json-preview">{agentServicesPageData.conflictPreview}</pre>
-          </SectionCard>
+              <p className="section-hint">
+                当前页已使用真实受管服务列表、日志摘要和调用记录；`start/stop/restart/release` 等操作还依赖后端实际开放对应 REST 接口。
+              </p>
+
+              <SectionCard title="结构化返回预览">
+                <pre className="json-preview">{toStructuredPreview(selectedCalls[0] ?? null)}</pre>
+              </SectionCard>
+            </>
+          ) : (
+            <StateMessage
+              title="请选择受管服务"
+              description="中间表格已经接到真实 API，选中一条服务后这里会展示详情和最近调用返回。"
+            />
+          )}
         </SectionCard>
       </aside>
     </div>

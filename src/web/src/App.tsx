@@ -8,7 +8,8 @@ import {
   Settings2
 } from "lucide-react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { runtimeOverview } from "./mockData";
+import { useRuntimeController } from "./data/runtime";
+import { toRuntimeOverview } from "./data/view-models";
 
 const navigationItems = [
   { to: "/hosts", label: "主机", icon: Network },
@@ -20,6 +21,11 @@ const navigationItems = [
 export function App() {
   const location = useLocation();
   const showExtraRefresh = location.pathname.startsWith("/groups");
+  const runtime = useRuntimeController();
+  const runtimeOverview = toRuntimeOverview(runtime.resource.data);
+  const toolbarError = runtime.resource.error && !runtime.resource.data
+    ? runtime.resource.error
+    : runtime.actionMessage;
 
   return (
     <div className="app-shell">
@@ -53,38 +59,61 @@ export function App() {
 
       <main className="main-panel">
         <header className="toolbar" data-ui-id="app-toolbar">
-          <div className="toolbar__meta-list">
-            <div className="toolbar__meta-item">
-              <span>当前子网</span>
-              <strong>{runtimeOverview.activeCidr}</strong>
+          <div className="toolbar__main">
+            <div className="toolbar__meta-list">
+              <div className="toolbar__meta-item">
+                <span>当前子网</span>
+                <strong>{runtimeOverview.activeCidr}</strong>
+              </div>
+              <div className="toolbar__meta-item">
+                <span>扫描后端</span>
+                <strong className="toolbar__backend">{runtimeOverview.scannerBackend}</strong>
+              </div>
+              <div className="toolbar__meta-item">
+                <span>最近扫描</span>
+                <strong>{runtimeOverview.lastScanAt}</strong>
+              </div>
+              <button
+                className="icon-action icon-action--toolbar"
+                onClick={runtime.resource.refresh}
+                type="button"
+                aria-label="刷新顶部状态"
+              >
+                <RefreshCw size={18} />
+              </button>
             </div>
-            <div className="toolbar__meta-item">
-              <span>扫描后端</span>
-              <strong className="toolbar__backend">{runtimeOverview.scannerBackend}</strong>
-            </div>
-            <div className="toolbar__meta-item">
-              <span>最近扫描</span>
-              <strong>{runtimeOverview.lastScanAt}</strong>
-            </div>
-            <button className="icon-action icon-action--toolbar" type="button" aria-label="刷新顶部状态">
-              <RefreshCw size={18} />
-            </button>
+            <p className="toolbar__hint">{toolbarError ?? runtimeOverview.refreshNote}</p>
           </div>
           <div className="toolbar__actions">
-            <button className="button button--primary" type="button">
+            <button
+              className="button button--primary"
+              disabled={runtime.pendingScanMode !== null}
+              onClick={() => void runtime.triggerScan("quick")}
+              type="button"
+            >
               <CircleDot size={16} />
-              轻量扫描
+              {runtime.pendingScanMode === "quick" ? "轻量扫描中" : "轻量扫描"}
             </button>
-            <button className="button button--secondary" type="button">
+            <button
+              className="button button--secondary"
+              disabled={runtime.pendingScanMode !== null}
+              onClick={() => void runtime.triggerScan("full")}
+              type="button"
+            >
               <CircleDot size={16} />
-              全端口扫描
+              {runtime.pendingScanMode === "full" ? "全端口扫描中" : "全端口扫描"}
             </button>
-            <button className="button button--ghost" type="button">
+            <button className="button button--ghost" disabled type="button">
               <Settings2 size={16} />
               配置
             </button>
             {showExtraRefresh ? (
-              <button className="icon-action icon-action--toolbar" type="button" aria-label="刷新当前分组">
+              <button
+                className="icon-action icon-action--toolbar"
+                onClick={runtime.resource.refresh}
+                type="button"
+                aria-label="刷新当前分组"
+              >
                 <RefreshCw size={18} />
               </button>
             ) : null}
@@ -92,7 +121,7 @@ export function App() {
         </header>
 
         <section className="app-content">
-          <Outlet />
+          <Outlet context={runtime} />
         </section>
       </main>
     </div>

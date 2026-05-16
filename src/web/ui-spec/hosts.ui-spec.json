@@ -14,7 +14,7 @@
   "target": {
     "platform": "web",
     "framework": "react",
-    "implementationMode": "static"
+    "implementationMode": "api-backed"
   },
   "page": {
     "name": "主机页",
@@ -177,13 +177,20 @@
     "shadows": []
   },
   "states": {
-    "loading": [],
-    "empty": [],
-    "error": [],
+    "loading": [
+      "主机列表请求中显示加载提示，保持三栏骨架不跳动"
+    ],
+    "empty": [
+      "没有主机数据时，左侧和右侧显示空态说明，引导先执行扫描"
+    ],
+    "error": [
+      "请求 /api/hosts 失败时显示失败提示，但已存在的数据继续保留"
+    ],
     "interactive": [
       "主机列表选中态",
-      "服务操作按钮悬停态",
-      "筛选与状态下拉按钮"
+      "主机搜索过滤",
+      "服务打开按钮",
+      "刷新列表按钮"
     ]
   },
   "data": {
@@ -197,7 +204,12 @@
       "GET /api/hosts/:address",
       "GET /api/runtime/status"
     ],
-    "bindings": []
+    "bindings": [
+      "左侧主机列表使用 GET /api/hosts",
+      "中部摘要卡和服务表由选中 host.services 派生",
+      "右侧详情由 Host 字段与 service 进程信息拼装",
+      "扫描任务卡仅用 GET /api/runtime/status，主机数和服务数暂标记待后端补充"
+    ]
   },
   "responsive": {
     "breakpoints": [

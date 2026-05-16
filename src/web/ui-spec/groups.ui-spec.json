@@ -14,7 +14,7 @@
   "target": {
     "platform": "web",
     "framework": "react",
-    "implementationMode": "static"
+    "implementationMode": "api-backed"
   },
   "page": {
     "name": "分组页",
@@ -119,13 +119,20 @@
     "shadows": []
   },
   "states": {
-    "loading": [],
-    "empty": [],
-    "error": [],
+    "loading": [
+      "分组页并行请求 /api/groups 与 /api/managed-services 时显示加载提示"
+    ],
+    "empty": [
+      "没有分组时左栏显示空态；分组存在但没有成员时主表显示组内空态"
+    ],
+    "error": [
+      "请求失败时在左侧面板顶部展示错误信息"
+    ],
     "interactive": [
       "组项选中态",
-      "服务详情表单",
-      "底部操作按钮"
+      "点击分组切换路由",
+      "点击服务切换右侧详情",
+      "打开服务按钮"
     ]
   },
   "data": {
@@ -139,7 +146,12 @@
       "PATCH /api/groups/:id",
       "PATCH /api/services/:id"
     ],
-    "bindings": []
+    "bindings": [
+      "左侧分组列表使用 GET /api/groups",
+      "中部表格只显示当前分组的 services",
+      "右侧详情尝试用 GET /api/managed-services 补齐 PID、项目目录、启动命令和健康检查",
+      "编辑分组、服务重命名和启停按钮先保留占位，等待后端接口开放"
+    ]
   },
   "responsive": {
     "breakpoints": [

@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 import {
+  AlertCircle,
   Bot,
   Box,
+  CircleSlash2,
   CircleDollarSign,
   Globe,
   Layers3,
+  LoaderCircle,
   Server,
   Sparkles,
   TriangleAlert
@@ -75,6 +78,33 @@ export function SectionCard(props: {
       )}
       {props.children}
     </section>
+  );
+}
+
+export function StateMessage(props: {
+  title: string;
+  description: string;
+  tone?: StatusTone;
+  action?: ReactNode;
+}) {
+  const tone = props.tone ?? "neutral";
+  const icon = tone === "danger"
+    ? <AlertCircle size={18} />
+    : tone === "warning"
+      ? <CircleSlash2 size={18} />
+      : tone === "managed"
+        ? <LoaderCircle size={18} className="state-message__spinner" />
+        : <CircleSlash2 size={18} />;
+
+  return (
+    <div className={`state-message state-message--${tone}`}>
+      <div className="state-message__icon">{icon}</div>
+      <div className="state-message__content">
+        <strong>{props.title}</strong>
+        <p>{props.description}</p>
+        {props.action ? <div className="state-message__action">{props.action}</div> : null}
+      </div>
+    </div>
   );
 }
 
@@ -160,6 +190,8 @@ export function ScanSummaryCard(props: {
   serviceCount: string;
   actionLabel: string;
   dataUiId?: string;
+  onAction?: () => void;
+  actionDisabled?: boolean;
 }) {
   return (
     <SectionCard className="scan-summary-card" dataUiId={props.dataUiId}>
@@ -193,7 +225,12 @@ export function ScanSummaryCard(props: {
           <dd>{props.serviceCount}</dd>
         </div>
       </dl>
-      <button className="button button--ghost button--full" type="button">
+      <button
+        className="button button--ghost button--full"
+        disabled={props.actionDisabled}
+        onClick={props.onAction}
+        type="button"
+      >
         {props.actionLabel}
       </button>
     </SectionCard>
