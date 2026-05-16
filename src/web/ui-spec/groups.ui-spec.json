@@ -1,0 +1,212 @@
+{
+  "schemaVersion": "1.0",
+  "source": {
+    "images": [
+      "../../../docs/assets/prototype-group-page-2k.normalized.png"
+    ],
+    "rawImages": [
+      "../../../docs/assets/prototype-group-page-2k.png"
+    ],
+    "normalization": "../../../docs/assets/prototype-group-page-2k.normalization.json",
+    "analysisAt": "2026-05-17T00:00:00.000Z",
+    "notes": "桌面分组页静态原型，强调组内服务过滤与右侧服务详情。"
+  },
+  "target": {
+    "platform": "web",
+    "framework": "react",
+    "implementationMode": "static"
+  },
+  "page": {
+    "name": "分组页",
+    "route": "/groups",
+    "viewport": {
+      "width": 2048,
+      "height": 1048,
+      "device": "desktop"
+    }
+  },
+  "layout": {
+    "coordinateSystem": {
+      "unit": "px",
+      "origin": "top-left",
+      "precision": "estimated"
+    },
+    "nodes": [
+      {
+        "id": "groups-page",
+        "type": "page",
+        "name": "分组页主体",
+        "component": "workspace",
+        "parentId": null,
+        "bbox": {
+          "x": 324,
+          "y": 104,
+          "width": 1724,
+          "height": 944,
+          "source": "image-1",
+          "confidence": 0.92
+        }
+      },
+      {
+        "id": "groups-list-panel",
+        "type": "region",
+        "name": "分组列表栏",
+        "component": "sidebarPanel",
+        "parentId": "groups-page",
+        "bbox": {
+          "x": 350,
+          "y": 124,
+          "width": 318,
+          "height": 900,
+          "source": "image-1",
+          "confidence": 0.87
+        }
+      },
+      {
+        "id": "groups-service-table",
+        "type": "region",
+        "name": "组内服务表格",
+        "component": "table",
+        "parentId": "groups-page",
+        "bbox": {
+          "x": 704,
+          "y": 208,
+          "width": 822,
+          "height": 360,
+          "source": "image-1",
+          "confidence": 0.8
+        }
+      },
+      {
+        "id": "groups-detail-panel",
+        "type": "region",
+        "name": "服务详情面板",
+        "component": "detailPanel",
+        "parentId": "groups-page",
+        "bbox": {
+          "x": 1450,
+          "y": 120,
+          "width": 566,
+          "height": 904,
+          "source": "image-1",
+          "confidence": 0.86
+        }
+      }
+    ],
+    "groups": [],
+    "relations": [],
+    "constraints": []
+  },
+  "content": {
+    "texts": [
+      "分组： 商城本地开发环境 (2)",
+      "服务详情",
+      "商城前端",
+      "商城 API"
+    ],
+    "images": [],
+    "icons": [
+      "分组",
+      "编辑",
+      "更多"
+    ]
+  },
+  "visual": {
+    "colors": [],
+    "typography": [],
+    "spacing": [],
+    "radius": [],
+    "shadows": []
+  },
+  "states": {
+    "loading": [],
+    "empty": [],
+    "error": [],
+    "interactive": [
+      "组项选中态",
+      "服务详情表单",
+      "底部操作按钮"
+    ]
+  },
+  "data": {
+    "mockData": [
+      "服务分组 6 个",
+      "当前分组服务 2 条",
+      "右侧服务详情与图标设置"
+    ],
+    "apiNeeds": [
+      "GET /api/groups",
+      "PATCH /api/groups/:id",
+      "PATCH /api/services/:id"
+    ],
+    "bindings": []
+  },
+  "responsive": {
+    "breakpoints": [
+      1800,
+      1480
+    ],
+    "rules": [
+      "桌面端保持分组三栏",
+      "表单按钮窄屏时换行"
+    ]
+  },
+  "implementationHints": [
+    "左侧是当前分组筛选，不展示完整 Agent 服务表。",
+    "右侧详情面板需要保留表单感和操作按钮分组。"
+  ],
+  "validation": {
+    "mustMatch": [
+      "左侧分组计数列表",
+      "中部仅显示当前分组的 2 个服务",
+      "右侧服务详情与底部操作按钮"
+    ],
+    "screenshots": [],
+    "visualQa": {
+      "referenceImage": "../../../docs/assets/prototype-group-page-2k.normalized.png",
+      "targetUrl": "http://127.0.0.1:5173/groups",
+      "allowNoReference": false,
+      "allowNoNormalization": false,
+      "viewport": {
+        "width": 2048,
+        "height": 1048,
+        "deviceScaleFactor": 1
+      },
+      "thresholds": {
+        "bboxTolerancePx": 24,
+        "relationTolerancePx": 18,
+        "colorDeltaMax": 24,
+        "regionDiffMax": 0.24,
+        "pageDiffMax": 0.28
+      },
+      "requiredNodes": [
+        {
+          "id": "groups-list-panel",
+          "selector": "[data-ui-id='groups-list-panel']",
+          "checks": [
+            "visible"
+          ],
+          "priority": "high"
+        },
+        {
+          "id": "groups-service-table",
+          "selector": "[data-ui-id='groups-service-table']",
+          "checks": [
+            "visible"
+          ],
+          "priority": "high"
+        },
+        {
+          "id": "groups-detail-panel",
+          "selector": "[data-ui-id='groups-detail-panel']",
+          "checks": [
+            "visible"
+          ],
+          "priority": "high"
+        }
+      ],
+      "masks": []
+    }
+  },
+  "unknowns": []
+}

@@ -1,0 +1,260 @@
+{
+  "schemaVersion": "1.0",
+  "source": {
+    "images": [
+      "../../../docs/assets/prototype-agent-services-page-2k.normalized.png"
+    ],
+    "rawImages": [
+      "../../../docs/assets/prototype-agent-services-page-2k.png"
+    ],
+    "normalization": "../../../docs/assets/prototype-agent-services-page-2k.normalization.json",
+    "analysisAt": "2026-05-17T00:00:00.000Z",
+    "notes": "桌面 Agent 服务页静态原型，聚焦受管服务状态、日志摘要和 MCP 调用记录。"
+  },
+  "target": {
+    "platform": "web",
+    "framework": "react",
+    "implementationMode": "static"
+  },
+  "page": {
+    "name": "Agent 服务页",
+    "route": "/agent-services",
+    "viewport": {
+      "width": 2048,
+      "height": 1048,
+      "device": "desktop"
+    }
+  },
+  "layout": {
+    "coordinateSystem": {
+      "unit": "px",
+      "origin": "top-left",
+      "precision": "estimated"
+    },
+    "nodes": [
+      {
+        "id": "agent-services-page",
+        "type": "page",
+        "name": "Agent 服务页主体",
+        "component": "workspace",
+        "parentId": null,
+        "bbox": {
+          "x": 324,
+          "y": 104,
+          "width": 1724,
+          "height": 944,
+          "source": "image-1",
+          "confidence": 0.92
+        }
+      },
+      {
+        "id": "agent-status-panel",
+        "type": "region",
+        "name": "状态统计栏",
+        "component": "sidebarPanel",
+        "parentId": "agent-services-page",
+        "bbox": {
+          "x": 348,
+          "y": 124,
+          "width": 260,
+          "height": 428,
+          "source": "image-1",
+          "confidence": 0.84
+        }
+      },
+      {
+        "id": "agent-service-table",
+        "type": "region",
+        "name": "受管服务表格",
+        "component": "table",
+        "parentId": "agent-services-page",
+        "bbox": {
+          "x": 628,
+          "y": 190,
+          "width": 900,
+          "height": 334,
+          "source": "image-1",
+          "confidence": 0.82
+        }
+      },
+      {
+        "id": "agent-log-panel",
+        "type": "region",
+        "name": "服务日志面板",
+        "component": "logPanel",
+        "parentId": "agent-services-page",
+        "bbox": {
+          "x": 628,
+          "y": 602,
+          "width": 646,
+          "height": 318,
+          "source": "image-1",
+          "confidence": 0.81
+        }
+      },
+      {
+        "id": "agent-calls-panel",
+        "type": "region",
+        "name": "MCP 调用记录面板",
+        "component": "listPanel",
+        "parentId": "agent-services-page",
+        "bbox": {
+          "x": 1292,
+          "y": 602,
+          "width": 244,
+          "height": 318,
+          "source": "image-1",
+          "confidence": 0.76
+        }
+      },
+      {
+        "id": "agent-detail-panel",
+        "type": "region",
+        "name": "服务详情栏",
+        "component": "detailPanel",
+        "parentId": "agent-services-page",
+        "bbox": {
+          "x": 1546,
+          "y": 120,
+          "width": 470,
+          "height": 904,
+          "source": "image-1",
+          "confidence": 0.85
+        }
+      }
+    ],
+    "groups": [],
+    "relations": [],
+    "constraints": []
+  },
+  "content": {
+    "texts": [
+      "Agent 服务",
+      "服务日志： 商城前端（PID 52314）",
+      "MCP 调用记录（最近 20 条）",
+      "结构化返回预览"
+    ],
+    "images": [],
+    "icons": [
+      "刷新",
+      "停止",
+      "注册服务"
+    ]
+  },
+  "visual": {
+    "colors": [],
+    "typography": [],
+    "spacing": [],
+    "radius": [],
+    "shadows": []
+  },
+  "states": {
+    "loading": [],
+    "empty": [],
+    "error": [],
+    "interactive": [
+      "状态过滤桶",
+      "服务日志标签切换",
+      "服务操作按钮",
+      "结构化返回预览"
+    ]
+  },
+  "data": {
+    "mockData": [
+      "受管服务 5 条",
+      "stdout/stderr 摘要",
+      "MCP 调用记录 5 条",
+      "port_conflict JSON 预览"
+    ],
+    "apiNeeds": [
+      "GET /api/managed-services",
+      "GET /api/managed-services/:id",
+      "GET /api/mcp-calls"
+    ],
+    "bindings": []
+  },
+  "responsive": {
+    "breakpoints": [
+      1800,
+      1480
+    ],
+    "rules": [
+      "桌面端保持左中右三栏",
+      "下半区日志与调用记录在窄屏时堆叠"
+    ]
+  },
+  "implementationHints": [
+    "主表格和底部双栏都使用 grid，避免绝对定位。",
+    "日志和 MCP 调用记录保持静态摘要，不实现真实流式刷新。"
+  ],
+  "validation": {
+    "mustMatch": [
+      "左侧状态统计",
+      "中部服务表格与下方日志区",
+      "右侧详情与结构化返回预览"
+    ],
+    "screenshots": [],
+    "visualQa": {
+      "referenceImage": "../../../docs/assets/prototype-agent-services-page-2k.normalized.png",
+      "targetUrl": "http://127.0.0.1:5173/agent-services",
+      "allowNoReference": false,
+      "allowNoNormalization": false,
+      "viewport": {
+        "width": 2048,
+        "height": 1048,
+        "deviceScaleFactor": 1
+      },
+      "thresholds": {
+        "bboxTolerancePx": 24,
+        "relationTolerancePx": 18,
+        "colorDeltaMax": 26,
+        "regionDiffMax": 0.28,
+        "pageDiffMax": 0.32
+      },
+      "requiredNodes": [
+        {
+          "id": "agent-status-panel",
+          "selector": "[data-ui-id='agent-status-panel']",
+          "checks": [
+            "visible"
+          ],
+          "priority": "high"
+        },
+        {
+          "id": "agent-service-table",
+          "selector": "[data-ui-id='agent-service-table']",
+          "checks": [
+            "visible"
+          ],
+          "priority": "high"
+        },
+        {
+          "id": "agent-log-panel",
+          "selector": "[data-ui-id='agent-log-panel']",
+          "checks": [
+            "visible"
+          ],
+          "priority": "medium"
+        },
+        {
+          "id": "agent-calls-panel",
+          "selector": "[data-ui-id='agent-calls-panel']",
+          "checks": [
+            "visible"
+          ],
+          "priority": "medium"
+        },
+        {
+          "id": "agent-detail-panel",
+          "selector": "[data-ui-id='agent-detail-panel']",
+          "checks": [
+            "visible"
+          ],
+          "priority": "high"
+        }
+      ],
+      "masks": []
+    }
+  },
+  "unknowns": []
+}
