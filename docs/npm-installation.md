@@ -10,7 +10,7 @@
 - `bin.lsm-mcp`：指向 MCP 服务入口，便于 agent 配置调用。
 - `postinstall`：运行安装期环境检测脚本。
 - `engines.node`：声明最低 Node 版本，建议 `>=22`。
-- `files`：只发布 `dist`、迁移文件、Web 构建产物和必要文档。
+- `files`：只发布 `dist`、`scripts/postinstall.mjs`、迁移文件和必要文档，不把原型图等大体积设计素材带进 npm 包。
 
 ## 安装脚本策略
 
@@ -30,6 +30,18 @@
 - Windows：优先检测 `winget`，其次检测 Chocolatey。
 
 应用启动时也要执行一次轻量检测，不能只依赖 npm 安装期结果。
+
+## 本地验收命令
+
+- 构建：`npm run build`
+- 打包：`npm pack --json`
+- 隔离式全局安装：`npm install -g --prefix "$TMP_PREFIX" <tgz>`
+- 安装后验收：`PATH="$TMP_PREFIX/bin:$PATH" lsm doctor`
+- 面板 smoke：`PATH="$TMP_PREFIX/bin:$PATH" lsm serve --host 127.0.0.1 --port <port>`
+- MCP smoke：`PATH="$TMP_PREFIX/bin:$PATH" lsm-mcp`
+- 仓库内一键验收：`npm run verify:package-install`
+
+这里推荐临时 `--prefix`，目的是复验发布产物本身，又不污染开发机原有全局 npm 环境。
 
 ## MCP 配置建议
 

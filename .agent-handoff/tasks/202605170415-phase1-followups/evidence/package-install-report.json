@@ -1,0 +1,133 @@
+{
+  "generatedAt": "2026-05-16T20:38:11.736Z",
+  "tarball": {
+    "filename": "local-service-monitor-0.1.0.tgz",
+    "size": 188334,
+    "unpackedSize": 753397,
+    "entryCount": 116
+  },
+  "install": {
+    "command": "npm install -g --prefix /var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-arRvkM/prefix /Users/loccen/Documents/local-service-monitor-wt-install/local-service-monitor-0.1.0.tgz",
+    "stdout": "added 77 packages in 885ms",
+    "stderr": ""
+  },
+  "doctor": {
+    "command": "lsm doctor",
+    "rootDir": "/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-arRvkM/run-root",
+    "result": {
+      "activeCidr": "127.0.0.1/32",
+      "backendPreference": "auto",
+      "lastScanAt": null,
+      "runningScan": null,
+      "environmentChecks": [
+        {
+          "id": "data-dir",
+          "dependencyName": "dataDir",
+          "available": true,
+          "version": null,
+          "executablePath": "/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-arRvkM/run-root/.data",
+          "installDecision": "accepted",
+          "checkedAt": "2026-05-16T20:38:11.098Z"
+        },
+        {
+          "id": "nmap",
+          "dependencyName": "nmap",
+          "available": true,
+          "version": "Nmap version 7.99 ( https://nmap.org )",
+          "executablePath": "/opt/homebrew/bin/nmap",
+          "installDecision": "accepted",
+          "checkedAt": "2026-05-16T20:38:11.098Z"
+        },
+        {
+          "id": "node",
+          "dependencyName": "node",
+          "available": true,
+          "version": "v22.14.0",
+          "executablePath": "/Users/loccen/.nvm/versions/node/v22.14.0/bin/node",
+          "installDecision": "accepted",
+          "checkedAt": "2026-05-16T20:38:11.098Z"
+        },
+        {
+          "id": "npm",
+          "dependencyName": "npm",
+          "available": true,
+          "version": "10.9.2",
+          "executablePath": "npm",
+          "installDecision": "accepted",
+          "checkedAt": "2026-05-16T20:38:11.098Z"
+        }
+      ]
+    }
+  },
+  "serve": {
+    "command": "lsm serve --host 127.0.0.1 --port 60121",
+    "runtimeStatus": {
+      "activeCidr": "127.0.0.1/32",
+      "backendPreference": "auto",
+      "lastScanAt": null,
+      "runningScan": null,
+      "environmentChecks": [
+        {
+          "id": "data-dir",
+          "dependencyName": "dataDir",
+          "available": true,
+          "version": null,
+          "executablePath": "/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-arRvkM/run-root/.data",
+          "installDecision": "accepted",
+          "checkedAt": "2026-05-16T20:38:11.447Z"
+        },
+        {
+          "id": "nmap",
+          "dependencyName": "nmap",
+          "available": true,
+          "version": "Nmap version 7.99 ( https://nmap.org )",
+          "executablePath": "/opt/homebrew/bin/nmap",
+          "installDecision": "accepted",
+          "checkedAt": "2026-05-16T20:38:11.447Z"
+        },
+        {
+          "id": "node",
+          "dependencyName": "node",
+          "available": true,
+          "version": "v22.14.0",
+          "executablePath": "/Users/loccen/.nvm/versions/node/v22.14.0/bin/node",
+          "installDecision": "accepted",
+          "checkedAt": "2026-05-16T20:38:11.447Z"
+        },
+        {
+          "id": "npm",
+          "dependencyName": "npm",
+          "available": true,
+          "version": "10.9.2",
+          "executablePath": "npm",
+          "installDecision": "accepted",
+          "checkedAt": "2026-05-16T20:38:11.447Z"
+        }
+      ]
+    },
+    "groupsCount": 0,
+    "groupsResponse": {
+      "groups": []
+    },
+    "stderr": "(node:45899) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  "mcp": {
+    "command": "lsm-mcp",
+    "initialize": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "protocolVersion": "2024-11-05",
+        "capabilities": {
+          "tools": {}
+        },
+        "serverInfo": {
+          "name": "lsm-mcp",
+          "version": "0.1.0"
+        }
+      }
+    },
+    "toolsCount": 11,
+    "stderr": "(node:45954) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  }
+}

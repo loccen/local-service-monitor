@@ -62,6 +62,16 @@
 - 使用 `npm pack` 生成 tgz，再用 `npm install -g` 验证安装体验和 `lsm doctor`。
 - 对照三张原型图检查页面可见字段是否都能从数据模型、API 或运行时派生数据获得。
 
+## 安装发布验收补充
+
+- 为避免污染本机全局 npm 环境，安装验收默认使用临时前缀：`npm install -g --prefix "$TMP_PREFIX" <tgz>`。
+- 验收时必须实际调用安装后的 `lsm` 和 `lsm-mcp`，不要只在仓库内运行 `node dist/...` 代替。
+- 至少确认三步：
+  - `PATH="$TMP_PREFIX/bin:$PATH" lsm doctor`
+  - `PATH="$TMP_PREFIX/bin:$PATH" lsm serve --host 127.0.0.1 --port <port>`，随后访问 `/api/runtime/status`
+  - `PATH="$TMP_PREFIX/bin:$PATH" lsm-mcp`，并完成 `initialize` / `tools/list`
+- 可重复执行的自动验收命令：`npm run verify:package-install`
+
 ## 注意事项
 
 - 不保存响应正文全文，只保存标题、头信息和短证据摘要。
