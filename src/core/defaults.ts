@@ -26,3 +26,18 @@ export function createDefaultAppConfig(now = new Date()): AppConfig {
   };
 }
 
+export function mergeAppConfig(
+  value: Partial<AppConfig>,
+  now = new Date()
+): AppConfig {
+  const defaults = createDefaultAppConfig(now);
+
+  return {
+    ...defaults,
+    ...value,
+    id: "default",
+    defaultPorts: Array.isArray(value.defaultPorts)
+      ? [...value.defaultPorts]
+      : defaults.defaultPorts
+  };
+}
