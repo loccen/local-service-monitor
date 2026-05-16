@@ -102,6 +102,7 @@ export interface ServiceScanner {
 }
 
 export interface ScanRequest {
+  scanRunId?: string;
   mode: ScanMode;
   scannerPreference?: ScanBackend | "auto";
   targetCidrs?: string[];
@@ -111,6 +112,7 @@ export interface ScanRequest {
   commandRunner?: CommandRunner;
   networkInterfacesProvider?: () => NodeJS.Dict<NetworkInterfaceInfo[]>;
   now?: () => Date;
+  abortSignal?: AbortSignal;
 }
 
 export interface ScanExecutionResult {

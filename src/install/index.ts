@@ -1,7 +1,7 @@
 import { openSqliteDataStore } from "../db/index.js";
 import { ensureAppConfig } from "../core/config.js";
 import type { RuntimeStatus } from "../core/contracts.js";
-import { ensureEnvironmentChecks } from "./environment.js";
+import { refreshEnvironmentChecks } from "./environment.js";
 
 export async function buildRuntimeStatus(rootDir = process.cwd()): Promise<RuntimeStatus> {
   const store = openSqliteDataStore({ rootDir });
@@ -9,7 +9,7 @@ export async function buildRuntimeStatus(rootDir = process.cwd()): Promise<Runti
   try {
     const [config, environmentChecks] = await Promise.all([
       ensureAppConfig(rootDir, store),
-      ensureEnvironmentChecks(rootDir, store)
+      refreshEnvironmentChecks(rootDir, store)
     ]);
     const latestFinishedRun = store.repositories.scanRuns.getLatestFinished();
     const runningRun = store.repositories.scanRuns.getRunning();

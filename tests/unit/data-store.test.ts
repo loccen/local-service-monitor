@@ -270,7 +270,13 @@ describe("SQLite 数据层", () => {
 
     expect(status.activeCidr).toBe("10.0.0.0/24");
     expect(status.backendPreference).toBe("builtin");
-    expect(status.environmentChecks).toHaveLength(1);
+    expect(status.environmentChecks).toHaveLength(4);
+    expect(status.environmentChecks.map((check) => check.id).sort()).toEqual([
+      "data-dir",
+      "nmap",
+      "node",
+      "npm"
+    ]);
     expect(status.lastScanAt).toBe("2026-05-17T09:31:00.000Z");
     expect(status.runningScan).toEqual({
       mode: "quick",

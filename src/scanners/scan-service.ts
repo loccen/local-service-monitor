@@ -30,15 +30,17 @@ import { detectNmapAvailability, NmapScanner } from "./nmap-scanner.js";
 import { defaultCommandRunner } from "./system.js";
 
 function createScanRun(
+  id: string | undefined,
   mode: ScanRun["mode"],
   backend: ScanRun["scannerBackend"],
   targets: string[],
   startedAt: string
 ): ScanRun {
-  const id = `scan-${startedAt.replaceAll(/[-:.]/g, "").replace("T", "-").replace("Z", "")}`;
+  const resolvedId =
+    id ?? `scan-${startedAt.replaceAll(/[-:.]/g, "").replace("T", "-").replace("Z", "")}`;
 
   return {
-    id,
+    id: resolvedId,
     mode,
     targets,
     scannerBackend: backend,
@@ -60,6 +62,51 @@ function createScanRun(
     },
     errorMessage: null
   };
+}
+
+function readAbortTimestamp(signal: AbortSignal | undefined): string | null {
+  if (!signal?.aborted) {
+    return null;
+  }
+
+  return typeof signal.reason === "string" && signal.reason.length > 0
+    ? signal.reason
+    : new Date().toISOString();
+}
+
+function cancelRun(
+  store: DataStore,
+  run: ScanRun,
+  signal: AbortSignal | undefined,
+  message: string
+): never {
+  const cancelledAt = readAbortTimestamp(signal) ?? new Date().toISOString();
+  const cancelledRun = store.repositories.scanRuns.save({
+    ...run,
+    status: "cancelled",
+    finishedAt: cancelledAt,
+    cancelRequestedAt: run.cancelRequestedAt ?? cancelledAt,
+    errorMessage: message
+  });
+  const error = new Error(message);
+  Object.assign(error, {
+    scanRun: cancelledRun,
+    code: "SCAN_CANCELLED"
+  });
+  throw error;
+}
+
+function throwIfCancelled(
+  store: DataStore,
+  run: ScanRun,
+  signal: AbortSignal | undefined,
+  message: string
+): void {
+  if (!signal?.aborted) {
+    return;
+  }
+
+  cancelRun(store, run, signal, message);
 }
 
 function updateRun(
@@ -262,6 +309,34 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
   const now = nowFactory();
   const nowIso = now.toISOString();
   const config = store.repositories.appConfig.get();
+  if (request.abortSignal?.aborted) {
+    try {
+      const cancelledRun = store.repositories.scanRuns.save({
+        ...createScanRun(
+          request.scanRunId,
+          request.mode,
+          request.scannerPreference === "builtin" ? "builtin" : "nmap",
+          request.targetCidrs ?? [],
+          nowIso
+        ),
+        status: "cancelled",
+        currentPhase: "cancelled",
+        finishedAt: readAbortTimestamp(request.abortSignal) ?? nowIso,
+        cancelRequestedAt: readAbortTimestamp(request.abortSignal) ?? nowIso,
+        errorMessage: "扫描已取消。"
+      });
+      const error = new Error("扫描已取消。");
+      Object.assign(error, {
+        scanRun: cancelledRun,
+        code: "SCAN_CANCELLED"
+      });
+      throw error;
+    } finally {
+      if (ownStore) {
+        store.close();
+      }
+    }
+  }
   const routeNetwork = await resolveDefaultRouteNetwork({
     commandRunner,
     networkInterfacesProvider: request.networkInterfacesProvider
@@ -288,12 +363,14 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
         : "builtin";
   let fallbackReason: string | null = null;
   let scanner = chooseScanner(backend, commandRunner);
-  let run = createScanRun(request.mode, backend, targetCidrs, nowIso);
+  let run = createScanRun(request.scanRunId, request.mode, backend, targetCidrs, nowIso);
   store.repositories.scanRuns.save(run);
 
   try {
+    throwIfCancelled(store, run, request.abortSignal, "扫描已取消。");
     run = updateRun(store, run, "local-listen", 1, 4, "读取本机监听端口");
     const localOpenPorts = createLocalOpenPorts(localListeningPorts, routeNetwork);
+    throwIfCancelled(store, run, request.abortSignal, "扫描已取消。");
 
     run = updateRun(store, run, "discover-hosts", 2, 4, "发现在线主机");
     let discoveredHosts: DiscoveredHost[];
@@ -322,6 +399,7 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
         throw error;
       }
     }
+    throwIfCancelled(store, run, request.abortSignal, "扫描已取消。");
 
     const localAddresses = new Set(localOpenPorts.map((item) => item.address));
 
@@ -359,6 +437,7 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
         throw error;
       }
     }
+    throwIfCancelled(store, run, request.abortSignal, "扫描已取消。");
 
     const openPorts = mergeOpenPorts(localOpenPorts, networkOpenPorts);
     run = store.repositories.scanRuns.save({
@@ -374,6 +453,7 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
       lanConcurrency: config.lanConcurrency,
       discoveryPorts: targetPorts.slice(0, 32)
     });
+    throwIfCancelled(store, run, request.abortSignal, "扫描已取消。");
 
     const uniqueHosts = new Map<string, Host>();
 
@@ -423,6 +503,10 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
       targetCidrs
     };
   } catch (error) {
+    if ((error as { code?: string }).code === "SCAN_CANCELLED") {
+      throw error;
+    }
+
     const failedRun = store.repositories.scanRuns.save({
       ...run,
       status: "failed",
@@ -439,4 +523,3 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
     }
   }
 }
-
