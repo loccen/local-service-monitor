@@ -160,6 +160,12 @@ input {
   backdrop-filter: blur(18px);
 }
 
+.toolbar__main {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
 .toolbar__meta-list,
 .toolbar__actions,
 .inline-actions,
@@ -202,6 +208,12 @@ input {
   border: 1px solid rgba(44, 180, 94, 0.18);
   background: rgba(34, 197, 94, 0.08);
   color: #1d8d4e;
+}
+
+.toolbar__hint {
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: 13px;
 }
 
 .app-content {
@@ -288,6 +300,21 @@ input {
   color: var(--text-subtle);
 }
 
+.section-stack {
+  margin-top: 16px;
+}
+
+.section-hint {
+  margin: 12px 0 0;
+  color: var(--text-subtle);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.section-hint--danger {
+  color: var(--red);
+}
+
 .search-field {
   display: flex;
   align-items: center;
@@ -342,6 +369,9 @@ input {
   gap: 14px;
   align-items: center;
   padding: 16px 18px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
 }
 
 .host-list-item--active {
@@ -414,6 +444,17 @@ input {
 
 .group-list__item--active {
   color: var(--blue-strong);
+  border-color: rgba(46, 128, 255, 0.34);
+  background: linear-gradient(135deg, rgba(46, 128, 255, 0.12), rgba(255, 255, 255, 0.9));
+}
+
+.status-bucket-list__item {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.status-bucket-list__item--active {
   border-color: rgba(46, 128, 255, 0.34);
   background: linear-gradient(135deg, rgba(46, 128, 255, 0.12), rgba(255, 255, 255, 0.9));
 }
@@ -808,6 +849,17 @@ input {
   transform: translateY(-1px);
 }
 
+.button:disabled,
+.icon-action:disabled,
+.group-list__item:disabled,
+.host-list-item:disabled,
+.status-bucket-list__item:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+  transform: none;
+  box-shadow: none;
+}
+
 .button--primary {
   background: linear-gradient(135deg, var(--blue-strong), #2e8fff);
   color: #ffffff;
@@ -939,6 +991,56 @@ input {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
 }
 
+.state-message {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px;
+  margin-top: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line-soft);
+  background: rgba(248, 250, 255, 0.96);
+}
+
+.state-message--danger {
+  border-color: rgba(239, 68, 68, 0.22);
+  background: rgba(254, 242, 242, 0.92);
+}
+
+.state-message--managed {
+  border-color: rgba(40, 121, 255, 0.24);
+  background: rgba(239, 246, 255, 0.92);
+}
+
+.state-message__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: rgba(40, 121, 255, 0.08);
+  color: var(--blue-strong);
+}
+
+.state-message--danger .state-message__icon {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--red);
+}
+
+.state-message__content strong {
+  display: block;
+}
+
+.state-message__content p {
+  margin: 6px 0 0;
+  color: var(--text-subtle);
+}
+
+.state-message__spinner {
+  animation: state-spin 1s linear infinite;
+}
+
 .tab-strip {
   display: flex;
   align-items: center;
@@ -972,6 +1074,10 @@ input {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   min-height: 240px;
+}
+
+.log-columns--single {
+  grid-template-columns: 1fr;
 }
 
 .log-columns pre,
@@ -1017,6 +1123,16 @@ input {
 
 .scan-history-list__item strong {
   display: block;
+}
+
+@keyframes state-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (max-width: 1800px) {

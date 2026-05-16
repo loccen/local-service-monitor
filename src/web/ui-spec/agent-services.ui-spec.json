@@ -14,7 +14,7 @@
   "target": {
     "platform": "web",
     "framework": "react",
-    "implementationMode": "static"
+    "implementationMode": "api-backed"
   },
   "page": {
     "name": "Agent 服务页",
@@ -149,14 +149,21 @@
     "shadows": []
   },
   "states": {
-    "loading": [],
-    "empty": [],
-    "error": [],
+    "loading": [
+      "等待 /api/managed-services 和 /api/mcp-calls 时显示加载提示"
+    ],
+    "empty": [
+      "没有受管服务时，左栏和中下区域显示空态说明"
+    ],
+    "error": [
+      "请求失败时在左栏顶部展示错误信息，同时保留旧数据"
+    ],
     "interactive": [
       "状态过滤桶",
+      "搜索服务名称 / 项目目录 / 端口",
       "服务日志标签切换",
-      "服务操作按钮",
-      "结构化返回预览"
+      "点击表格行切换详情",
+      "打开服务按钮"
     ]
   },
   "data": {
@@ -171,7 +178,13 @@
       "GET /api/managed-services/:id",
       "GET /api/mcp-calls"
     ],
-    "bindings": []
+    "bindings": [
+      "主表格使用 GET /api/managed-services",
+      "状态桶和搜索在前端本地过滤",
+      "日志面板直接读取 managedService.stdoutTail / stderrTail 摘要",
+      "调用记录来自 GET /api/mcp-calls 并按 selected managedServiceId 过滤",
+      "结构化返回预览当前退化为 responseSummary 解析结果，等待后端暴露 responseJson"
+    ]
   },
   "responsive": {
     "breakpoints": [
