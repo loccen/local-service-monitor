@@ -49,8 +49,10 @@ export interface ServiceRepository {
 }
 
 export interface ServiceGroupRepository {
+  get(id: string): ServiceGroup | null;
   list(): ServiceGroup[];
   save(group: ServiceGroup): ServiceGroup;
+  delete(id: string): boolean;
 }
 
 export interface ServiceGroupMemberRepository {

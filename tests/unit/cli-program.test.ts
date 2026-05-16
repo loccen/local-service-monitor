@@ -72,10 +72,18 @@ function createRuntimeStub() {
   );
 
   return {
+    addServiceToGroup: vi.fn(),
+    claimManagedService: vi.fn(),
+    createGroup: vi.fn(),
     createScanTask: vi.fn(),
+    deleteGroup: vi.fn(),
     detectAgents: vi.fn(async () => ({
       agents: [detectedAgent]
     })),
+    getConfig: vi.fn(),
+    getHost: vi.fn(),
+    getManagedService: vi.fn(),
+    getManagedServiceLogs: vi.fn(),
     getRuntimeStatus: vi.fn(async () => createRuntimeStatus()),
     getScan: vi.fn(),
     installAgentRules: vi.fn(async () => ({
@@ -87,12 +95,19 @@ function createRuntimeStub() {
     listManagedServices: vi.fn(),
     listMcpCalls: vi.fn(),
     listServices: vi.fn(),
+    openService: vi.fn(),
+    registerManagedService: vi.fn(),
+    releaseManagedService: vi.fn(),
+    removeServiceFromGroup: vi.fn(),
     requestScanCancellation: vi.fn(),
     restartManagedService,
     runDoctor: vi.fn(async () => createRuntimeStatus()),
     runScan: vi.fn(),
     startManagedService,
-    stopManagedService
+    stopManagedService,
+    updateConfig: vi.fn(),
+    updateGroup: vi.fn(),
+    updateService: vi.fn()
   } satisfies LsmRuntimeOperations & Record<string, ReturnType<typeof vi.fn>>;
 }
 

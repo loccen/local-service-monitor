@@ -582,6 +582,10 @@ function createRepositoryBundle(database: DatabaseSync): RepositoryBundle {
       }
     },
     serviceGroups: {
+      get(id) {
+        const statement = database.prepare("SELECT * FROM service_groups WHERE id = ?");
+        return mapSingle(statement.get(id), mapServiceGroup);
+      },
       list() {
         const statement = database.prepare(
           "SELECT * FROM service_groups ORDER BY updated_at DESC, id"
@@ -607,6 +611,10 @@ function createRepositoryBundle(database: DatabaseSync): RepositoryBundle {
         );
 
         return this.list().find((item) => item.id === group.id) ?? group;
+      },
+      delete(id) {
+        const statement = database.prepare("DELETE FROM service_groups WHERE id = ?");
+        return statement.run(id).changes > 0;
       }
     },
     serviceGroupMembers: {

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { openSqliteDataStore } from "../db/index.js";
 import type {
+  AppConfig,
   Host,
   McpCallRecord,
   ScanMode,
@@ -10,6 +11,7 @@ import type {
   Service,
   ServiceGroup
 } from "../core/contracts.js";
+import { mergeAppConfig } from "../core/defaults.js";
 import { buildRuntimeStatus } from "../install/index.js";
 import {
   detectAgentRuleTargets,
@@ -17,10 +19,14 @@ import {
   type WriteAgentRuleBlockResult,
   writeAgentRuleBlock
 } from "../mcp/agent-rules.js";
+import { readLogTail } from "../mcp/logs.js";
 import type {
+  ClaimExistingServiceInput,
   ManagedServiceOperationResult,
   ManagedServiceView,
+  RegisterServiceIntentInput,
   RestartServiceInput,
+  ServiceSelector,
   StartServiceInput,
   StopServiceInput
 } from "../mcp/contracts.js";
@@ -35,6 +41,19 @@ export interface HostListItem extends Host {
 
 export interface GroupListItem extends ServiceGroup {
   services: Service[];
+}
+
+export interface HostProcessSummary {
+  port: number;
+  processId: number | null;
+  processName: string | null;
+  processCommand: string | null;
+  startedAt: string | null;
+}
+
+export interface HostDetailItem extends HostListItem {
+  openPorts: number[];
+  processes: HostProcessSummary[];
 }
 
 export interface McpCallSummary {
@@ -81,9 +100,66 @@ export interface InstallAgentRulesResult {
   writes: WriteAgentRuleBlockResult[];
 }
 
+export interface UpdateServiceInput {
+  displayName?: string | null;
+  iconUrl?: string | null;
+  iconSource?: Service["iconSource"];
+}
+
+export interface OpenServiceResult {
+  service: Service;
+  url: string;
+  openedAt: string;
+}
+
+export interface CreateGroupInput {
+  name: string;
+  description?: string | null;
+}
+
+export interface UpdateGroupInput {
+  name?: string;
+  description?: string | null;
+}
+
+export interface ManagedServiceDetailResult {
+  managedService: ManagedServiceView;
+  recentMcpCalls: McpCallSummary[];
+}
+
+export interface ManagedServiceLogSummary {
+  managedServiceId: string;
+  stdout: string | null;
+  stderr: string | null;
+  maxLines: number;
+  maxBytes: number;
+}
+
+export interface UpdateConfigInput {
+  activeCidr?: string;
+  scannerBackendPreference?: ScannerBackend;
+  quickScanIntervalSeconds?: number;
+  uiRefreshIntervalSeconds?: number;
+  defaultPorts?: number[];
+  tcpConnectTimeoutMs?: number;
+  httpRequestTimeoutMs?: number;
+  lanConcurrency?: number;
+}
+
 export interface LsmRuntimeOperations {
+  addServiceToGroup(groupId: string, serviceId: string): Promise<GroupListItem | null>;
+  claimManagedService(input: ClaimExistingServiceInput): Promise<ManagedServiceOperationResult>;
+  createGroup(input: CreateGroupInput): Promise<GroupListItem>;
   createScanTask(input: CreateScanTaskInput): Promise<CreateScanTaskResult>;
+  deleteGroup(groupId: string): Promise<boolean>;
   detectAgents(projectPath?: string): Promise<{ agents: AgentStatusItem[] }>;
+  getConfig(): Promise<AppConfig>;
+  getHost(address: string): Promise<HostDetailItem | null>;
+  getManagedService(managedServiceId: string): Promise<ManagedServiceDetailResult | null>;
+  getManagedServiceLogs(
+    managedServiceId: string,
+    options?: { maxLines?: number; maxBytes?: number }
+  ): Promise<ManagedServiceLogSummary | null>;
   getRuntimeStatus(): Promise<Awaited<ReturnType<typeof buildRuntimeStatus>>>;
   getScan(scanId: string): Promise<ScanRun | null>;
   installAgentRules(input: InstallAgentRulesInput): Promise<InstallAgentRulesResult>;
@@ -97,12 +173,19 @@ export interface LsmRuntimeOperations {
     limit?: number;
   }): Promise<{ mcpCalls: McpCallSummary[] }>;
   listServices(): Promise<{ services: Service[] }>;
+  openService(serviceId: string): Promise<OpenServiceResult | null>;
+  registerManagedService(input: RegisterServiceIntentInput): Promise<ManagedServiceOperationResult>;
+  releaseManagedService(selector: ServiceSelector): Promise<ManagedServiceOperationResult>;
+  removeServiceFromGroup(groupId: string, serviceId: string): Promise<GroupListItem | null>;
   requestScanCancellation(scanId: string): Promise<ScanRun | null>;
   restartManagedService(input: RestartServiceInput): Promise<ManagedServiceOperationResult>;
   runDoctor(): Promise<Awaited<ReturnType<typeof buildRuntimeStatus>>>;
   runScan(input: CreateScanTaskInput): Promise<ScanExecutionResult>;
   startManagedService(input: StartServiceInput): Promise<ManagedServiceOperationResult>;
   stopManagedService(input: StopServiceInput): Promise<ManagedServiceOperationResult>;
+  updateConfig(input: UpdateConfigInput): Promise<AppConfig>;
+  updateGroup(groupId: string, input: UpdateGroupInput): Promise<GroupListItem | null>;
+  updateService(serviceId: string, input: UpdateServiceInput): Promise<Service | null>;
 }
 
 interface ActiveScanTask {
@@ -167,6 +250,78 @@ function sortByStartedDesc<T extends { startedAt: string | null }>(items: T[]): 
   );
 }
 
+function buildHostServices(services: Service[]): Map<string, Service[]> {
+  const servicesByHost = new Map<string, Service[]>();
+
+  for (const service of services) {
+    const items = servicesByHost.get(service.hostAddress) ?? [];
+    items.push(service);
+    servicesByHost.set(service.hostAddress, items);
+  }
+
+  return servicesByHost;
+}
+
+function sortServicesByLastSeen(services: Service[]): Service[] {
+  return sortByStartedDesc(
+    services.map((service) => ({
+      ...service,
+      startedAt: service.lastSeen
+    }))
+  ).map(({ startedAt: _startedAt, ...service }) => service);
+}
+
+function toHostListItems(hosts: Host[], services: Service[]): HostListItem[] {
+  const servicesByHost = buildHostServices(services);
+
+  return hosts.map((host) => {
+    const hostServices = sortServicesByLastSeen(servicesByHost.get(host.address) ?? []);
+
+    return {
+      ...host,
+      services: hostServices,
+      serviceCount: hostServices.length
+    };
+  }).sort((left, right) => left.address.localeCompare(right.address));
+}
+
+function toHostProcesses(services: Service[]): HostProcessSummary[] {
+  const processMap = new Map<string, HostProcessSummary>();
+
+  for (const service of services) {
+    if (service.processId === null && !service.processName && !service.processCommand) {
+      continue;
+    }
+
+    const key = [
+      service.port,
+      service.processId ?? "none",
+      service.processName ?? "none",
+      service.processCommand ?? "none"
+    ].join(":");
+
+    if (!processMap.has(key)) {
+      processMap.set(key, {
+        port: service.port,
+        processId: service.processId,
+        processName: service.processName,
+        processCommand: service.processCommand,
+        startedAt: service.processStartedAt
+      });
+    }
+  }
+
+  return [...processMap.values()].sort((left, right) => left.port - right.port);
+}
+
+function createRestAgentContext() {
+  return {
+    agentName: "rest-api",
+    agentSessionId: null,
+    startedBy: "lsm-rest"
+  };
+}
+
 export class LsmRuntime implements LsmRuntimeOperations {
   private readonly activeScans = new Map<string, ActiveScanTask>();
 
@@ -180,35 +335,73 @@ export class LsmRuntime implements LsmRuntimeOperations {
     return this.getRuntimeStatus();
   }
 
+  async getConfig(): Promise<AppConfig> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      return store.repositories.appConfig.get();
+    } finally {
+      store.close();
+    }
+  }
+
+  async updateConfig(input: UpdateConfigInput): Promise<AppConfig> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      const existing = store.repositories.appConfig.get();
+      const now = new Date();
+      return store.repositories.appConfig.save(
+        mergeAppConfig(
+          {
+            ...existing,
+            ...input,
+            createdAt: existing.createdAt,
+            updatedAt: now.toISOString()
+          },
+          now
+        )
+      );
+    } finally {
+      store.close();
+    }
+  }
+
   async listHosts(): Promise<{ hosts: HostListItem[] }> {
     const store = openSqliteDataStore({ rootDir: this.rootDir });
 
     try {
-      const servicesByHost = new Map<string, Service[]>();
+      return {
+        hosts: toHostListItems(
+          store.repositories.hosts.list(),
+          store.repositories.services.list()
+        )
+      };
+    } finally {
+      store.close();
+    }
+  }
 
-      for (const service of store.repositories.services.list()) {
-        const items = servicesByHost.get(service.hostAddress) ?? [];
-        items.push(service);
-        servicesByHost.set(service.hostAddress, items);
+  async getHost(address: string): Promise<HostDetailItem | null> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      const host = store.repositories.hosts.get(address);
+
+      if (!host) {
+        return null;
       }
 
-      const hosts = store.repositories.hosts.list().map((host) => {
-        const services = sortByStartedDesc(
-          [...(servicesByHost.get(host.address) ?? [])].map((service) => ({
-            ...service,
-            startedAt: service.lastSeen
-          }))
-        ).map(({ startedAt: _startedAt, ...service }) => service);
-
-        return {
-          ...host,
-          services,
-          serviceCount: services.length
-        };
-      });
+      const services = sortServicesByLastSeen(
+        store.repositories.services.list().filter((service) => service.hostAddress === address)
+      );
 
       return {
-        hosts: hosts.sort((left, right) => left.address.localeCompare(right.address))
+        ...host,
+        services,
+        serviceCount: services.length,
+        openPorts: [...new Set(services.map((service) => service.port))].sort((left, right) => left - right),
+        processes: toHostProcesses(services)
       };
     } finally {
       store.close();
@@ -220,12 +413,44 @@ export class LsmRuntime implements LsmRuntimeOperations {
 
     try {
       return {
-        services: sortByStartedDesc(
-          store.repositories.services.list().map((service) => ({
-            ...service,
-            startedAt: service.lastSeen
-          }))
-        ).map(({ startedAt: _startedAt, ...service }) => service)
+        services: sortServicesByLastSeen(store.repositories.services.list())
+      };
+    } finally {
+      store.close();
+    }
+  }
+
+  async updateService(serviceId: string, input: UpdateServiceInput): Promise<Service | null> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      return store.repositories.services.updateUserPreferences(serviceId, {
+        displayName: input.displayName,
+        iconUrl: input.iconUrl,
+        iconSource: input.iconSource
+      });
+    } finally {
+      store.close();
+    }
+  }
+
+  async openService(serviceId: string): Promise<OpenServiceResult | null> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      const openedAt = new Date().toISOString();
+      const service = store.repositories.services.updateUserPreferences(serviceId, {
+        lastOpenedAt: openedAt
+      });
+
+      if (!service) {
+        return null;
+      }
+
+      return {
+        service,
+        url: service.url,
+        openedAt
       };
     } finally {
       store.close();
@@ -260,6 +485,115 @@ export class LsmRuntime implements LsmRuntimeOperations {
     }
   }
 
+  async createGroup(input: CreateGroupInput): Promise<GroupListItem> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      const timestamp = new Date().toISOString();
+      const groupId = randomUUID();
+      store.repositories.serviceGroups.save({
+        id: groupId,
+        name: input.name,
+        description: input.description ?? null,
+        createdAt: timestamp,
+        updatedAt: timestamp
+      });
+
+      return (await this.listGroups()).groups.find((group) => group.id === groupId)!;
+    } finally {
+      store.close();
+    }
+  }
+
+  async updateGroup(groupId: string, input: UpdateGroupInput): Promise<GroupListItem | null> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      const existing = store.repositories.serviceGroups.get(groupId);
+
+      if (!existing) {
+        return null;
+      }
+
+      store.repositories.serviceGroups.save({
+        ...existing,
+        name: input.name ?? existing.name,
+        description: input.description === undefined ? existing.description : input.description,
+        updatedAt: new Date().toISOString()
+      });
+
+      return (await this.listGroups()).groups.find((group) => group.id === groupId) ?? null;
+    } finally {
+      store.close();
+    }
+  }
+
+  async deleteGroup(groupId: string): Promise<boolean> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      return store.repositories.serviceGroups.delete(groupId);
+    } finally {
+      store.close();
+    }
+  }
+
+  async addServiceToGroup(groupId: string, serviceId: string): Promise<GroupListItem | null> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      const group = store.repositories.serviceGroups.get(groupId);
+      const service = store.repositories.services.get(serviceId);
+
+      if (!group || !service) {
+        return null;
+      }
+
+      const existingMembers = store.repositories.serviceGroupMembers.listByGroup(groupId);
+
+      if (!existingMembers.some((member) => member.serviceId === serviceId)) {
+        store.repositories.serviceGroupMembers.replaceMembers(groupId, [
+          ...existingMembers,
+          {
+            groupId,
+            serviceId,
+            sortOrder: existingMembers.length,
+            createdAt: new Date().toISOString()
+          }
+        ]);
+      }
+
+      return (await this.listGroups()).groups.find((item) => item.id === groupId) ?? null;
+    } finally {
+      store.close();
+    }
+  }
+
+  async removeServiceFromGroup(groupId: string, serviceId: string): Promise<GroupListItem | null> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      const group = store.repositories.serviceGroups.get(groupId);
+
+      if (!group) {
+        return null;
+      }
+
+      const remainingMembers = store.repositories.serviceGroupMembers
+        .listByGroup(groupId)
+        .filter((member) => member.serviceId !== serviceId)
+        .map((member, index) => ({
+          ...member,
+          sortOrder: index
+        }));
+
+      store.repositories.serviceGroupMembers.replaceMembers(groupId, remainingMembers);
+      return (await this.listGroups()).groups.find((item) => item.id === groupId) ?? null;
+    } finally {
+      store.close();
+    }
+  }
+
   async listManagedServices(): Promise<{ managedServices: ManagedServiceListItem[] }> {
     const manager = new ManagedServiceManager({ rootDir: this.rootDir });
 
@@ -277,6 +611,94 @@ export class LsmRuntime implements LsmRuntimeOperations {
       return {
         managedServices: sortByStartedDesc(managedServices)
       };
+    } finally {
+      manager.close();
+    }
+  }
+
+  async getManagedService(managedServiceId: string): Promise<ManagedServiceDetailResult | null> {
+    const manager = new ManagedServiceManager({ rootDir: this.rootDir });
+
+    try {
+      const status = await manager.getServiceStatus({ managedServiceId });
+
+      if (status.status === "not_found" || !status.managedService) {
+        return null;
+      }
+
+      const recentMcpCalls = manager.dataStore.repositories.mcpCallRecords
+        .listByManagedService(managedServiceId)
+        .slice(0, 20)
+        .map(toMcpSummary);
+
+      return {
+        managedService: status.managedService,
+        recentMcpCalls
+      };
+    } finally {
+      manager.close();
+    }
+  }
+
+  async getManagedServiceLogs(
+    managedServiceId: string,
+    options: { maxLines?: number; maxBytes?: number } = {}
+  ): Promise<ManagedServiceLogSummary | null> {
+    const manager = new ManagedServiceManager({ rootDir: this.rootDir });
+
+    try {
+      const status = await manager.getServiceStatus({ managedServiceId });
+
+      if (status.status === "not_found" || !status.managedService) {
+        return null;
+      }
+
+      const maxLines = options.maxLines ?? 20;
+      const maxBytes = options.maxBytes ?? 4096;
+
+      return {
+        managedServiceId,
+        stdout: await readLogTail(status.managedService.logPaths.stdout, { maxLines, maxBytes }),
+        stderr: await readLogTail(status.managedService.logPaths.stderr, { maxLines, maxBytes }),
+        maxLines,
+        maxBytes
+      };
+    } finally {
+      manager.close();
+    }
+  }
+
+  async registerManagedService(
+    input: RegisterServiceIntentInput
+  ): Promise<ManagedServiceOperationResult> {
+    const manager = new ManagedServiceManager({ rootDir: this.rootDir });
+
+    try {
+      return await manager.registerServiceIntent(input);
+    } finally {
+      manager.close();
+    }
+  }
+
+  async claimManagedService(
+    input: ClaimExistingServiceInput
+  ): Promise<ManagedServiceOperationResult> {
+    const manager = new ManagedServiceManager({ rootDir: this.rootDir });
+
+    try {
+      return await manager.claimExistingService(input);
+    } finally {
+      manager.close();
+    }
+  }
+
+  async releaseManagedService(
+    selector: ServiceSelector
+  ): Promise<ManagedServiceOperationResult> {
+    const manager = new ManagedServiceManager({ rootDir: this.rootDir });
+
+    try {
+      return await manager.releaseService(selector);
     } finally {
       manager.close();
     }
