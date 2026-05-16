@@ -4,17 +4,20 @@
 
 构建一个可在本机运行的服务发现工具，用于自动检测本机和当前局域网内的 Web 服务，并按主机归类展示。工具需要识别服务类型、保存历史结果，并提供中文 Web 面板与 CLI。
 
-第一版不依赖 `nmap`，不要求 root 权限。扫描能力使用 Node.js 自带 TCP 连接、HTTP/HTTPS 请求，以及 macOS 可用的 `lsof`、`arp`、`dns-sd` 作为辅助来源。
+第一版不把 `nmap` 作为硬性依赖，不要求 root 权限。扫描能力保留 Node.js 自带 TCP 连接、HTTP/HTTPS 请求，以及 macOS 可用的 `lsof`、`arp`、`dns-sd` 作为基础来源。
+
+如果运行环境已安装 `nmap`，扫描层应优先使用 `nmap` 完成局域网主机发现、端口扫描和服务版本识别；未安装时自动回退到内置扫描器。
 
 ## 已确认决策
 
 - 技术栈：Node.js + TypeScript。
-- 产品形态：Web 面板 + CLI。
+- 产品形态：Web 面板 + CLI，最终以 npm 包发布。
 - 默认扫描范围：当前主机所在子网，例如 `192.168.31.0/24`，后续允许配置其它 CIDR。
-- 端口策略：本机读取全部监听端口；局域网定时扫描使用常见 Web 端口、历史已发现端口和辅助发现端口；全端口扫描通过手动触发。
+- 端口策略：本机读取全部监听端口；局域网定时扫描使用常见 Web 端口、历史已发现端口和辅助发现端口；全端口扫描通过手动触发。有 `nmap` 时优先交给 `nmap` 执行局域网端口扫描。
 - 服务识别：使用 HTTP 指纹，根据状态码、页面标题、响应头、重定向、少量常见路径和页面特征识别服务类型。
 - 数据保存：使用本地 SQLite 保存主机、服务、扫描任务和历史状态。
 - 自动扫描：启动后执行一次轻量扫描，之后按配置间隔定时扫描；默认间隔 10 分钟。
+- 安装体验：用户通过 npm 安装；安装脚本检测必要环境依赖并处理可自动安装项，可选依赖在可交互终端提示用户决定。
 - 语言：界面、文档、错误信息默认中文。
 
 ## 项目结构
@@ -26,6 +29,8 @@ src/
   cli/       # 命令行入口
   core/      # 网卡识别、CIDR、端口探测、HTTP 指纹、扫描调度
   db/        # SQLite schema、读写仓储、迁移
+  install/   # npm 安装期环境检测、平台依赖提示和安装辅助
+  scanners/  # 内置扫描器与 nmap 扫描器适配层
   server/    # REST API、静态资源服务、扫描任务接口
   web/       # Vite + React 中文面板
 tests/
@@ -53,6 +58,38 @@ docs/
 - `refresh`：复查已发现服务，更新在线状态、标题、服务类型和最近发现时间。
 
 默认定时任务只运行 `quick` 或 `refresh`，不要高频运行 `full`。
+
+### nmap 适配
+
+扫描层需要定义统一接口，至少包含：
+
+- `discoverHosts(targetCidrs)`：发现在线主机。
+- `scanPorts(targets, ports, mode)`：扫描开放端口。
+- `detectServices(openPorts)`：识别协议、服务名和版本信息。
+
+实现两个适配器：
+
+- `NmapScanner`：当 `nmap` 可用时优先使用，解析 XML 输出，不解析人类可读文本。
+- `BuiltinScanner`：未安装 `nmap`、`nmap` 执行失败或用户禁用时使用 Node TCP/HTTP 探测。
+
+`nmap` 建议命令形态：
+
+```bash
+nmap -oX - -Pn -T3 --version-light -p <ports> <targets>
+```
+
+主机发现可按场景使用：
+
+```bash
+nmap -sn -oX - <cidr>
+```
+
+实现要求：
+
+- 不依赖 root 权限，不默认使用需要特权的扫描方式。
+- `nmap` 超时、退出码异常或 XML 解析失败时记录原因，并回退内置扫描器。
+- 面板和 CLI 中显示当前使用的扫描后端：`nmap` 或 `builtin`。
+- 本机进程名、PID、绑定地址仍使用 `lsof`，因为 `nmap` 不能提供本机进程信息。
 
 ### 服务识别
 
@@ -131,9 +168,20 @@ lsm hosts
 lsm services
 lsm export --format json
 lsm export --format csv
+lsm doctor
 ```
 
 `serve` 启动后台扫描服务和 Web 面板。`scan` 可在不启动面板时直接运行扫描并输出摘要。
+
+`doctor` 用于检查 Node 版本、npm 安装状态、数据目录写入权限、`nmap` 可用性和平台依赖状态。
+
+扫描命令支持显式指定后端：
+
+```bash
+lsm scan --mode quick --scanner auto
+lsm scan --mode quick --scanner nmap
+lsm scan --mode quick --scanner builtin
+```
 
 ## REST API
 
@@ -159,6 +207,40 @@ lsm export --format csv
 
 全端口扫描按钮需要明确显示这是耗时任务，并展示进度；但不要在文案里夸大风险或制造恐吓。
 
+设置页需要显示扫描后端状态：
+
+- 当前后端：自动、nmap、内置扫描器。
+- `nmap` 是否可用、版本号、检测时间。
+- 可选依赖安装提示和重新检测按钮。
+
+## npm 发布与安装
+
+最终交付为 npm 包，建议包名先使用 `local-service-monitor` 或发布前确定的 scoped 包名。安装后暴露 `lsm` 命令。
+
+`package.json` 需要提供：
+
+- `bin.lsm`：指向 CLI 入口。
+- `postinstall`：运行安装期环境检测脚本。
+- `engines.node`：声明最低 Node 版本，建议 `>=22`。
+- `files`：只发布 `dist`、迁移文件、Web 构建产物和必要文档。
+
+安装脚本策略：
+
+- 必须依赖尽量放在 npm 依赖中，由 npm 自身安装。
+- 必要环境检测包括 Node 版本、平台、数据目录权限和可执行文件 PATH。
+- 如果出现未来确实必须的系统依赖，安装脚本可按平台调用 Homebrew、apt、dnf、pacman、winget 或 choco；无法自动安装时给出明确错误并退出。
+- `nmap` 是可选增强依赖。安装脚本检测不到 `nmap` 时，在可交互 TTY 中提示用户是否安装；非交互环境只打印提示，不阻断 npm 安装。
+- 用户拒绝安装 `nmap` 时，应用继续使用内置扫描器。
+- 安装脚本不得收集或上传本机网络信息。
+
+平台安装建议：
+
+- macOS：优先使用 Homebrew 安装 `nmap`。
+- Linux：按发行版选择 `apt install nmap`、`dnf install nmap` 或 `pacman -S nmap`。
+- Windows：优先检测 `winget`，其次检测 Chocolatey。
+
+应用启动时也要执行一次轻量检测，不能只依赖 npm 安装期结果。
+
 ## 配置默认值
 
 - 默认 CIDR：自动读取默认路由网卡。
@@ -167,6 +249,7 @@ lsm export --format csv
 - HTTP 请求超时：`1500ms`。
 - 局域网并发：默认 `128`，允许配置。
 - 定时扫描间隔：默认 `10` 分钟。
+- 扫描后端：默认 `auto`，优先 `nmap`，失败时使用内置扫描器。
 - 数据目录：默认使用项目内 `.data/`，加入 `.gitignore`。
 
 ## 验收标准
@@ -177,6 +260,10 @@ lsm export --format csv
 - 能扫描 `127.0.0.1` 上的本地 Web 服务，显示标题、协议、端口和服务类型。
 - 能对当前子网执行轻量扫描，结果按主机分组。
 - 能手动启动全端口扫描，并在面板或 CLI 中看到进度、完成状态和结果。
+- 已安装 `nmap` 时，扫描后端默认显示为 `nmap`，并能解析 `nmap` XML 输出。
+- 未安装或禁用 `nmap` 时，扫描可自动回退内置扫描器。
+- `lsm doctor` 能显示环境检测结果和可选依赖状态。
+- npm 包本地打包后可通过 `npm install -g <tgz>` 安装并运行 `lsm`。
 - SQLite 中能保留历史记录，服务下线后能显示最近在线时间。
 
 ## 测试计划
@@ -186,26 +273,32 @@ lsm export --format csv
   - 端口范围解析和并发限制。
   - HTTP 标题提取、响应头读取、HTTPS 探测。
   - 指纹规则匹配和置信度计算。
+  - `nmap` XML 输出解析和错误回退。
+  - 安装期环境检测逻辑。
   - SQLite 插入、更新和状态变化。
 - 集成测试：
   - 启动多个本地 mock HTTP/HTTPS 服务，验证扫描结果。
   - 使用 `127.0.0.1/32` 和指定端口测试 CLI，不扫描真实局域网。
   - 验证 `quick`、`full`、`refresh` 三种模式的任务状态。
+  - 在有 `nmap` 的环境中验证 `NmapScanner`；在 PATH 中隐藏 `nmap` 后验证内置扫描器。
 - 手动测试：
   - 启动面板后确认主机列表、服务表格和详情抽屉显示正常。
   - 对本机当前监听端口跑一次扫描，确认能识别常见 Node、Vite、Java/Spring 服务。
+  - 使用 `npm pack` 生成 tgz，再用 `npm install -g` 验证安装体验和 `lsm doctor`。
 
 ## 实施顺序
 
-1. 初始化 Node + TypeScript 项目、测试框架、构建脚本和 `.gitignore`。
-2. 实现配置读取、网卡识别、CIDR 与端口范围工具。
-3. 实现 TCP 端口探测和 HTTP/HTTPS 指纹识别。
-4. 实现 SQLite schema、迁移和读写仓储。
-5. 实现扫描任务调度、进度、取消和历史更新。
-6. 实现 CLI。
-7. 实现 REST API。
-8. 实现中文 Web 面板。
-9. 补齐测试、构建验证和本机扫描验收。
+1. 初始化 Node + TypeScript 项目、测试框架、构建脚本、npm bin 入口和 `.gitignore`。
+2. 实现安装期检测脚本和 `lsm doctor`。
+3. 实现配置读取、网卡识别、CIDR 与端口范围工具。
+4. 实现扫描器统一接口、内置扫描器和 `nmap` 扫描器。
+5. 实现 HTTP/HTTPS 指纹识别。
+6. 实现 SQLite schema、迁移和读写仓储。
+7. 实现扫描任务调度、进度、取消和历史更新。
+8. 实现 CLI。
+9. 实现 REST API。
+10. 实现中文 Web 面板。
+11. 补齐测试、构建验证、本机扫描验收和 npm 打包安装验收。
 
 ## 注意事项
 
@@ -215,4 +308,5 @@ lsm export --format csv
 - 不主动尝试登录，不提交表单，不爬取业务数据。
 - 对 HTTPS 自签证书允许探测，但不要把证书错误当成服务不可用。
 - 对超时和拒绝连接要记录为扫描结果，不应让单个主机影响整个任务。
-
+- npm 安装脚本必须支持非交互环境，不能因为可选依赖缺失导致安装失败。
+- 可选依赖安装前必须提示用户；用户拒绝后不得重复打扰，可在配置中保留选择。
