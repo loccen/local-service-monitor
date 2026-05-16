@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0",
+  "mode": "single",
+  "rawImage": "prototype-agent-services-page-2k.png",
+  "normalizedImage": "prototype-agent-services-page-2k.normalized.png",
+  "cropPreview": "prototype-agent-services-page-2k.normalized.crop-preview.png",
+  "kind": "browser-window",
+  "confirmed": true,
+  "crop": {
+    "x": 0,
+    "y": 104,
+    "width": 2048,
+    "height": 1048
+  },
+  "sourceImageSize": {
+    "width": 2048,
+    "height": 1152
+  },
+  "normalizedImageSize": {
+    "width": 2048,
+    "height": 1048
+  },
+  "attempts": [
+    {
+      "crop": {
+        "x": 0,
+        "y": 104,
+        "width": 2048,
+        "height": 1048
+      },
+      "result": "accepted",
+      "reason": "移除浏览器外壳，保留完整页面区域",
+      "createdAt": "2026-05-16T19:21:28.388Z"
+    }
+  ]
+}

@@ -1,0 +1,303 @@
+{
+  "schemaVersion": "1.0",
+  "source": {
+    "images": [
+      "../../../docs/assets/prototype-hosts-page-2k.normalized.png"
+    ],
+    "rawImages": [
+      "../../../docs/assets/prototype-hosts-page-2k.png"
+    ],
+    "normalization": "../../../docs/assets/prototype-hosts-page-2k.normalization.json",
+    "analysisAt": "2026-05-17T00:00:00.000Z",
+    "notes": "桌面三栏主机页静态原型，按规范化后的页面截图实现。"
+  },
+  "target": {
+    "platform": "web",
+    "framework": "react",
+    "implementationMode": "static"
+  },
+  "page": {
+    "name": "主机页",
+    "route": "/hosts",
+    "viewport": {
+      "width": 2048,
+      "height": 1048,
+      "device": "desktop"
+    }
+  },
+  "layout": {
+    "coordinateSystem": {
+      "unit": "px",
+      "origin": "top-left",
+      "precision": "estimated"
+    },
+    "nodes": [
+      {
+        "id": "app-toolbar",
+        "type": "region",
+        "name": "顶部工具栏",
+        "component": "toolbar",
+        "parentId": "hosts-page",
+        "bbox": {
+          "x": 324,
+          "y": 0,
+          "width": 1724,
+          "height": 104,
+          "source": "image-1",
+          "confidence": 0.94
+        }
+      },
+      {
+        "id": "hosts-page",
+        "type": "page",
+        "name": "主机页主体",
+        "component": "workspace",
+        "parentId": null,
+        "bbox": {
+          "x": 324,
+          "y": 104,
+          "width": 1724,
+          "height": 944,
+          "source": "image-1",
+          "confidence": 0.92
+        }
+      },
+      {
+        "id": "hosts-list-panel",
+        "type": "region",
+        "name": "主机列表栏",
+        "component": "sidebarPanel",
+        "parentId": "hosts-page",
+        "bbox": {
+          "x": 348,
+          "y": 122,
+          "width": 296,
+          "height": 900,
+          "source": "image-1",
+          "confidence": 0.88
+        }
+      },
+      {
+        "id": "hosts-summary-row",
+        "type": "region",
+        "name": "选中主机摘要卡",
+        "component": "metricRow",
+        "parentId": "hosts-page",
+        "bbox": {
+          "x": 660,
+          "y": 188,
+          "width": 928,
+          "height": 128,
+          "source": "image-1",
+          "confidence": 0.84
+        }
+      },
+      {
+        "id": "hosts-service-table",
+        "type": "region",
+        "name": "服务表格",
+        "component": "table",
+        "parentId": "hosts-page",
+        "bbox": {
+          "x": 650,
+          "y": 336,
+          "width": 906,
+          "height": 580,
+          "source": "image-1",
+          "confidence": 0.84
+        }
+      },
+      {
+        "id": "hosts-detail-panel",
+        "type": "region",
+        "name": "主机详情栏",
+        "component": "detailPanel",
+        "parentId": "hosts-page",
+        "bbox": {
+          "x": 1572,
+          "y": 120,
+          "width": 448,
+          "height": 908,
+          "source": "image-1",
+          "confidence": 0.87
+        }
+      },
+      {
+        "id": "hosts-scan-card",
+        "type": "region",
+        "name": "扫描任务卡片",
+        "component": "statusCard",
+        "parentId": "hosts-list-panel",
+        "bbox": {
+          "x": 350,
+          "y": 726,
+          "width": 292,
+          "height": 266,
+          "source": "image-1",
+          "confidence": 0.78
+        }
+      }
+    ],
+    "groups": [],
+    "relations": [],
+    "constraints": []
+  },
+  "content": {
+    "texts": [
+      "主机 (4)",
+      "主机： 本机 localhost",
+      "主机详情",
+      "当前扫描任务"
+    ],
+    "images": [],
+    "icons": [
+      "网络",
+      "刷新",
+      "搜索"
+    ]
+  },
+  "visual": {
+    "colors": [
+      {
+        "name": "主蓝色",
+        "value": "#2879ff",
+        "source": "image-1",
+        "confidence": 0.83
+      },
+      {
+        "name": "背景灰白",
+        "value": "#f6f9ff",
+        "source": "image-1",
+        "confidence": 0.81
+      }
+    ],
+    "typography": [],
+    "spacing": [],
+    "radius": [],
+    "shadows": []
+  },
+  "states": {
+    "loading": [],
+    "empty": [],
+    "error": [],
+    "interactive": [
+      "主机列表选中态",
+      "服务操作按钮悬停态",
+      "筛选与状态下拉按钮"
+    ]
+  },
+  "data": {
+    "mockData": [
+      "主机列表 4 条",
+      "本机服务 6 条",
+      "主机详情与进程摘要"
+    ],
+    "apiNeeds": [
+      "GET /api/hosts",
+      "GET /api/hosts/:address",
+      "GET /api/runtime/status"
+    ],
+    "bindings": []
+  },
+  "responsive": {
+    "breakpoints": [
+      1800,
+      1480
+    ],
+    "rules": [
+      "桌面端保持三栏布局",
+      "较窄宽度下摘要卡改为单列"
+    ]
+  },
+  "implementationHints": [
+    "主布局使用 CSS Grid 三栏结构，不用绝对定位复刻表格主体。",
+    "主机列表与详情区保持独立滚动。"
+  ],
+  "validation": {
+    "mustMatch": [
+      "左侧主机列表与底部扫描任务卡片",
+      "中部摘要卡与服务表",
+      "右侧主机详情与进程摘要"
+    ],
+    "screenshots": [],
+    "visualQa": {
+      "referenceImage": "../../../docs/assets/prototype-hosts-page-2k.normalized.png",
+      "targetUrl": "http://127.0.0.1:5173/hosts",
+      "allowNoReference": false,
+      "allowNoNormalization": false,
+      "viewport": {
+        "width": 2048,
+        "height": 1048,
+        "deviceScaleFactor": 1
+      },
+      "thresholds": {
+        "bboxTolerancePx": 20,
+        "relationTolerancePx": 18,
+        "colorDeltaMax": 24,
+        "regionDiffMax": 0.24,
+        "pageDiffMax": 0.22
+      },
+      "requiredNodes": [
+        {
+          "id": "app-toolbar",
+          "selector": "[data-ui-id='app-toolbar']",
+          "checks": [
+            "visible"
+          ],
+          "priority": "high"
+        },
+        {
+          "id": "hosts-list-panel",
+          "selector": "[data-ui-id='hosts-list-panel']",
+          "checks": [
+            "visible"
+          ],
+          "priority": "high"
+        },
+        {
+          "id": "hosts-summary-row",
+          "selector": "[data-ui-id='hosts-summary-row']",
+          "checks": [
+            "visible"
+          ],
+          "priority": "high"
+        },
+        {
+          "id": "hosts-service-table",
+          "selector": "[data-ui-id='hosts-service-table']",
+          "checks": [
+            "visible"
+          ],
+          "priority": "medium"
+        },
+        {
+          "id": "hosts-detail-panel",
+          "selector": "[data-ui-id='hosts-detail-panel']",
+          "checks": [
+            "visible"
+          ],
+          "priority": "medium"
+        },
+        {
+          "id": "hosts-scan-card",
+          "selector": "[data-ui-id='hosts-scan-card']",
+          "checks": [
+            "visible"
+          ],
+          "priority": "medium"
+        }
+      ],
+      "masks": [
+        {
+          "id": "hosts-service-table",
+          "reason": "表格文字密度高，首轮视觉验收先聚焦整体布局和主区域比例。"
+        },
+        {
+          "id": "hosts-detail-panel",
+          "reason": "详情区字段多，先允许逐项文本后续再收紧。"
+        }
+      ]
+    }
+  },
+  "unknowns": []
+}

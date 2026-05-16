@@ -1,22 +1,34 @@
-import { Activity, Boxes, MonitorCog, Network, Search } from "lucide-react";
-import { NavLink, Outlet } from "react-router-dom";
+import {
+  Activity,
+  Boxes,
+  CircleDot,
+  MonitorCog,
+  Network,
+  RefreshCw,
+  Settings2
+} from "lucide-react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { runtimeOverview } from "./mockData";
 
 const navigationItems = [
-  { to: "/", label: "主机", icon: Network },
+  { to: "/hosts", label: "主机", icon: Network },
   { to: "/groups", label: "分组", icon: Boxes },
-  { to: "/agents", label: "Agent 服务", icon: MonitorCog },
+  { to: "/agent-services", label: "Agent 服务", icon: MonitorCog },
   { to: "/scans", label: "扫描任务", icon: Activity }
 ];
 
 export function App() {
+  const location = useLocation();
+  const showExtraRefresh = location.pathname.startsWith("/groups");
+
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      <aside className="sidebar" data-ui-id="app-sidebar">
         <div className="brand">
           <div className="brand__badge">LSM</div>
           <div>
             <strong>Local Service Monitor</strong>
-            <p>本机与局域网服务看板</p>
+            <p>本机与局域网服务监控台</p>
           </div>
         </div>
 
@@ -40,26 +52,49 @@ export function App() {
       </aside>
 
       <main className="main-panel">
-        <header className="toolbar">
-          <div className="toolbar__headline">
-            <h1>实施中</h1>
-            <p>当前页面是骨架版本，后续将按原型补齐主机、分组和 Agent 服务布局。</p>
+        <header className="toolbar" data-ui-id="app-toolbar">
+          <div className="toolbar__meta-list">
+            <div className="toolbar__meta-item">
+              <span>当前子网</span>
+              <strong>{runtimeOverview.activeCidr}</strong>
+            </div>
+            <div className="toolbar__meta-item">
+              <span>扫描后端</span>
+              <strong className="toolbar__backend">{runtimeOverview.scannerBackend}</strong>
+            </div>
+            <div className="toolbar__meta-item">
+              <span>最近扫描</span>
+              <strong>{runtimeOverview.lastScanAt}</strong>
+            </div>
+            <button className="icon-action icon-action--toolbar" type="button" aria-label="刷新顶部状态">
+              <RefreshCw size={18} />
+            </button>
           </div>
           <div className="toolbar__actions">
-            <div className="toolbar__meta">
-              <span>当前子网</span>
-              <strong>127.0.0.1/32</strong>
-            </div>
-            <button className="ghost-button" type="button">
-              <Search size={16} />
+            <button className="button button--primary" type="button">
+              <CircleDot size={16} />
               轻量扫描
             </button>
+            <button className="button button--secondary" type="button">
+              <CircleDot size={16} />
+              全端口扫描
+            </button>
+            <button className="button button--ghost" type="button">
+              <Settings2 size={16} />
+              配置
+            </button>
+            {showExtraRefresh ? (
+              <button className="icon-action icon-action--toolbar" type="button" aria-label="刷新当前分组">
+                <RefreshCw size={18} />
+              </button>
+            ) : null}
           </div>
         </header>
 
-        <Outlet />
+        <section className="app-content">
+          <Outlet />
+        </section>
       </main>
     </div>
   );
 }
-
