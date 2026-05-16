@@ -97,6 +97,7 @@ function createRuntimeStub() {
     listMcpCalls: vi.fn(),
     listServices: vi.fn(),
     openService: vi.fn(),
+    reconcileIconAssets: vi.fn(),
     registerManagedService: vi.fn(),
     releaseManagedService: vi.fn(),
     removeServiceFromGroup: vi.fn(),

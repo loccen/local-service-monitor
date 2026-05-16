@@ -19,24 +19,23 @@
   - `src/web/visual-qa/groups/visual-qa-report.json`
   - `src/web/visual-qa/agent-services/visual-qa-report.json`
   - 分组页页面动作：成员添加 / 移除、图标上传 / 自动图标切回
-  - Agent 服务页页面动作：登记表单、`release`、`claim existing service`
+  - Agent 服务页页面动作：登记表单、`release`、`claim existing service`、登记后自动启动再 `release`
   - 服务记录里的自动图标已能回到 `/api/icon-assets/<id>/content`
 
 ## 还没做完
 
 - 旧图标清理、去重策略、历史 remote icon 迁入还没做。
-- “登记后自动启动再 release” 这种组合链路回归还没单独补。
 - `arp` / `dns-sd` 辅助发现、刷新模式和更细粒度取消仍未实现。
 - `postinstall` 仍是先写 JSON、运行时再导入 SQLite。
 
 ## 下一个 agent 先做什么
 
-- 先补图标资产治理，不要先回到小页面交互。
+- 先补图标资产治理，不要先回到页面交互。
 - 建议顺序：
   - 处理 `icon_assets` 的历史 remote icon 迁入
   - 明确旧图标清理与哈希去重策略
-  - 然后再补“登记后自动启动再 release”组合链路回归
-- 这些完成后，再转去 `arp`、`dns-sd`、刷新模式和更细粒度取消。
+  - 再回到 `arp`、`dns-sd`、刷新模式和更细粒度取消
+- 最后才处理安装期和 SQLite 的统一事实源。
 
 ## 先看哪些文件
 

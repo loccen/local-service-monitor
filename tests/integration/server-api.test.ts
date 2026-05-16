@@ -333,6 +333,13 @@ function createRuntimeStub(): LsmRuntimeOperations {
         openedAt: "2026-05-17T10:01:00.000Z"
       };
     },
+    async reconcileIconAssets() {
+      return {
+        servicesScanned: 1,
+        servicesMigrated: 1,
+        assetsRemoved: 0
+      };
+    },
     async registerManagedService() {
       return {
         status: "ok",

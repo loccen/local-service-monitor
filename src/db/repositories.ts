@@ -61,7 +61,9 @@ export interface ServiceGroupMemberRepository {
 }
 
 export interface IconAssetRepository {
+  delete(id: string): boolean;
   get(id: string): IconAsset | null;
+  list(): IconAsset[];
   listByService(serviceId: string | null): IconAsset[];
   save(asset: IconAsset): IconAsset;
 }

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { basename, extname, resolve } from "node:path";
 import type { IconAsset, Service } from "./contracts.js";
 import type { DataStore } from "../db/index.js";
@@ -8,6 +8,11 @@ const DEFAULT_FETCH_TIMEOUT_MS = 3000;
 
 function toPublicPath(assetId: string): string {
   return `/api/icon-assets/${assetId}/content`;
+}
+
+function parsePublicPathAssetId(value: string | null | undefined): string | null {
+  const matched = String(value ?? "").match(/^\/api\/icon-assets\/([^/]+)\/content$/);
+  return matched?.[1] ?? null;
 }
 
 function normalizeMimeType(value: string | null | undefined, sourceUrl: string | null): string {
@@ -109,6 +114,21 @@ async function fetchRemoteIcon(sourceUrl: string): Promise<{ bytes: Uint8Array; 
   }
 }
 
+async function persistBytesAsAsset(input: {
+  store: DataStore;
+  serviceId: string;
+  source: IconAsset["source"];
+  sourceUrl: string | null;
+  bytes: Uint8Array;
+  mimeType: string;
+}): Promise<{ asset: IconAsset; publicUrl: string }> {
+  const asset = await persistIconAsset(input);
+  return {
+    asset,
+    publicUrl: toPublicPath(asset.id)
+  };
+}
+
 async function writeIconFile(
   store: DataStore,
   bytes: Uint8Array,
@@ -175,7 +195,7 @@ export async function saveCustomIconAsset(
   dataUrl: string
 ): Promise<{ asset: IconAsset; publicUrl: string }> {
   const parsed = parseDataUrl(dataUrl);
-  const asset = await persistIconAsset({
+  return persistBytesAsAsset({
     store,
     serviceId,
     source: "custom-upload",
@@ -183,11 +203,22 @@ export async function saveCustomIconAsset(
     bytes: parsed.bytes,
     mimeType: parsed.mimeType
   });
+}
 
-  return {
-    asset,
-    publicUrl: toPublicPath(asset.id)
-  };
+export async function saveCustomIconAssetFromUrl(
+  store: DataStore,
+  serviceId: string,
+  sourceUrl: string
+): Promise<{ asset: IconAsset; publicUrl: string }> {
+  const fetched = await fetchRemoteIcon(sourceUrl);
+  return persistBytesAsAsset({
+    store,
+    serviceId,
+    source: "custom-upload",
+    sourceUrl,
+    bytes: fetched.bytes,
+    mimeType: fetched.mimeType
+  });
 }
 
 export async function ensureAutoIconAsset(
@@ -243,6 +274,132 @@ export async function readIconAssetContent(
     asset,
     bytes: await readFile(asset.localPath)
   };
+}
+
+export async function reconcileServiceIconAsset(
+  store: DataStore,
+  service: Service
+): Promise<{
+  service: Service;
+  migrated: boolean;
+  removedAssets: number;
+}> {
+  let nextService = service;
+  let migrated = false;
+
+  if (service.iconSource === "auto") {
+    const synced = await ensureAutoIconAsset(store, service);
+    if (synced && service.iconUrl !== synced.publicUrl) {
+      nextService = store.repositories.services.updateUserPreferences(service.id, {
+        iconSource: "auto",
+        iconUrl: synced.publicUrl
+      }) ?? nextService;
+      migrated = true;
+    }
+  } else if (service.iconSource === "custom" && service.iconUrl) {
+    const sourceUrl = service.iconUrl;
+    if (sourceUrl.startsWith("data:")) {
+      const saved = await saveCustomIconAsset(store, service.id, sourceUrl);
+      nextService = store.repositories.services.updateUserPreferences(service.id, {
+        iconSource: "custom",
+        iconUrl: saved.publicUrl
+      }) ?? nextService;
+      migrated = true;
+    } else if (/^https?:\/\//.test(sourceUrl)) {
+      const saved = await saveCustomIconAssetFromUrl(store, service.id, sourceUrl);
+      nextService = store.repositories.services.updateUserPreferences(service.id, {
+        iconSource: "custom",
+        iconUrl: saved.publicUrl
+      }) ?? nextService;
+      migrated = true;
+    }
+  }
+
+  const removedAssets = await cleanupIconAssetsForService(store, nextService);
+  return {
+    service: nextService,
+    migrated,
+    removedAssets
+  };
+}
+
+export async function reconcileAllServiceIconAssets(
+  store: DataStore
+): Promise<{
+  servicesScanned: number;
+  servicesMigrated: number;
+  assetsRemoved: number;
+}> {
+  const services = store.repositories.services.list();
+  let servicesMigrated = 0;
+  let assetsRemoved = 0;
+
+  for (const service of services) {
+    const reconciled = await reconcileServiceIconAsset(store, service);
+    if (reconciled.migrated) {
+      servicesMigrated += 1;
+    }
+    assetsRemoved += reconciled.removedAssets;
+  }
+
+  assetsRemoved += await cleanupOrphanedIconAssets(store);
+
+  return {
+    servicesScanned: services.length,
+    servicesMigrated,
+    assetsRemoved
+  };
+}
+
+async function cleanupIconAssetsForService(
+  store: DataStore,
+  service: Service
+): Promise<number> {
+  const assets = store.repositories.iconAssets.listByService(service.id);
+  const activeAssetId = parsePublicPathAssetId(service.iconUrl);
+  const keepIds = new Set<string>();
+
+  if (activeAssetId) {
+    keepIds.add(activeAssetId);
+  }
+
+  let removed = 0;
+  for (const asset of assets) {
+    if (!keepIds.has(asset.id)) {
+      await deleteIconAsset(store, asset);
+      removed += 1;
+    }
+  }
+
+  return removed;
+}
+
+async function cleanupOrphanedIconAssets(store: DataStore): Promise<number> {
+  const servicesById = new Set(store.repositories.services.list().map((service) => service.id));
+  let removed = 0;
+
+  for (const asset of store.repositories.iconAssets.list()) {
+    if (asset.serviceId && !servicesById.has(asset.serviceId)) {
+      await deleteIconAsset(store, asset);
+      removed += 1;
+    }
+  }
+
+  return removed;
+}
+
+async function deleteIconAsset(store: DataStore, asset: IconAsset): Promise<void> {
+  if (!store.repositories.iconAssets.delete(asset.id)) {
+    return;
+  }
+
+  const stillReferenced = store.repositories.iconAssets
+    .list()
+    .some((candidate) => candidate.localPath === asset.localPath);
+
+  if (!stillReferenced) {
+    await rm(asset.localPath, { force: true }).catch(() => undefined);
+  }
 }
 
 export function iconAssetPublicPath(assetId: string): string {

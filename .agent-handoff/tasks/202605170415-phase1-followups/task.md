@@ -2,7 +2,7 @@
 
 - Task ID: `202605170415-phase1-followups`
 - Created At: `2026-05-17T04:19:13+08:00`
-- Updated At: `2026-05-17T07:05:00+08:00`
+- Updated At: `2026-05-17T07:35:00+08:00`
 - Status: `handoff-ready`
 
 ## 目标
@@ -14,7 +14,7 @@
   - `Groups` / `Agent Services` 已有通过的 visual QA 报告。
   - 分组页与 Agent 服务页已经具备真实页面动作，不再只是展示层。
   - 图标已经进入正式 `IconAsset` + 本地内容路由链路。
-  - Agent 服务页已经有 `claim existing service` 页面级链路。
+  - Agent 服务页已经有 `claim existing service` 与“登记后自动启动再 release”页面级链路。
 
 ## 范围
 
@@ -25,10 +25,11 @@
   - npm 打包安装验收链和仓库内证据。
   - `image2code-skill` visual QA runner 在 `Groups` / `Agent Services` 上的真实报告。
   - `IconAsset` 本地文件保存、内容路由、自定义上传和自动 favicon 回填。
+  - `claim existing service` 页面链路与组合回归。
 - 本轮仍未完成：
   - 图标资产清理 / 去重 / 历史 remote icon 迁入。
-  - 组合业务链路的更深回归，例如“登记后自动启动再 release”。
   - `arp` / `dns-sd` 辅助发现、刷新模式与更细粒度取消。
+  - 安装期事实源统一。
 
 ## 事实源
 
@@ -91,6 +92,7 @@
       - 登记表单
       - start / stop / restart / release
       - claim existing service
+      - 登记后自动启动再 `release`
       - MCP 调用记录与结构化返回预览
   - 图标链路：
     - 自定义上传进入 `IconAsset` + 本地文件
@@ -110,13 +112,13 @@
     - 已实测 `npm pack`、隔离式全局安装、安装后的 `lsm doctor`、`lsm serve`、`lsm-mcp`
 - 未完成：
   - 旧图标清理、去重策略、历史 remote icon 迁入
-  - “登记后自动启动再 release” 这类组合链路回归
   - `arp` / `dns-sd` 辅助发现、刷新模式深化、更细粒度取消
+  - `postinstall` 与 SQLite 的统一事实源
 - 阻塞：
   - 当前没有硬阻塞
 
 ## 下一步
 
 1. 先补图标资产治理：清理 / 去重 / 历史 remote icon 迁入
-2. 再补“登记后自动启动再 release”的组合链路回归
-3. 之后继续 `arp`、`dns-sd`、刷新模式和更细粒度取消
+2. 再继续 `arp`、`dns-sd`、刷新模式和更细粒度取消
+3. 最后回到安装期事实源统一

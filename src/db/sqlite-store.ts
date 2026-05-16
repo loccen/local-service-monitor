@@ -646,9 +646,19 @@ function createRepositoryBundle(database: DatabaseSync): RepositoryBundle {
       }
     },
     iconAssets: {
+      delete(id) {
+        const statement = database.prepare("DELETE FROM icon_assets WHERE id = ?");
+        return statement.run(id).changes > 0;
+      },
       get(id) {
         const statement = database.prepare("SELECT * FROM icon_assets WHERE id = ?");
         return mapSingle(statement.get(id), mapIconAsset);
+      },
+      list() {
+        const statement = database.prepare(
+          "SELECT * FROM icon_assets ORDER BY created_at DESC, id"
+        );
+        return statement.all().map(mapIconAsset);
       },
       listByService(serviceId) {
         const statement = serviceId === null

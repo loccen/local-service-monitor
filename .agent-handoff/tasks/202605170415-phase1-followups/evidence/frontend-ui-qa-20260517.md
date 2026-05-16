@@ -14,6 +14,7 @@
 - Agent 服务页登记表单
 - Agent 服务页 `release` 页面回归
 - Agent 服务页“纳入现有服务 / claim existing service”页面链路
+- Agent 服务页“登记后自动启动再 release”组合回归
 - 两页 `image2code-skill` visual QA runner
 
 ## 页面准备
@@ -27,18 +28,15 @@
 
 ## 本轮新增修复
 
-- Agent 服务页：
-  - 登记表单改成浮层，避免压住表格与日志区
-  - 同一入口下支持两种模式：
+- 后端：
+  - 新增 `src/core/icon-assets.ts`，补自定义图标本地文件保存、自动 favicon 缓存、本地内容路由读取
+  - 扫描写库阶段会尝试把自动图标缓存成本地资源
+  - `claimExistingService` 现在支持只给端口时识别 `::1` / 本机现有监听进程
+- 前端：
+  - 分组页图标上传不再停在 `data:` URL，改成调用正式上传接口
+  - Agent 服务页登记浮层支持两种模式：
     - `登记并启动`
     - `纳入现有服务`
-- 分组页：
-  - 图标上传不再直接把 `data:` URL 写进 `Service.iconUrl`
-  - 改成走后端 `IconAsset` 保存与 `/api/icon-assets/:id/content`
-- 后端：
-  - 新增 `IconAsset` 查询、内容路由、自定义图标上传和自动 favicon 同步
-  - 扫描写库会尝试把自动 favicon 缓存成本地图标资源
-  - `claimExistingService` 现在支持只靠端口定位 `::1` / 本机已监听服务
 
 ## 执行命令
 
@@ -57,6 +55,7 @@ node /Users/loccen/.codex/skills/image2code-skill/scripts/visual-qa-runner.mjs \
 node --input-type=module ...Playwright agent-services 登记 + release...
 node --input-type=module ...Playwright agent-services claim existing...
 node --input-type=module ...Playwright groups 成员增删 + 图标上传 / 自动图标...
+node --input-type=module ...Playwright agent-services 登记后自动启动再 release...
 ```
 
 ## 结果
@@ -81,15 +80,17 @@ node --input-type=module ...Playwright groups 成员增删 + 图标上传 / 自�
 - Agent 服务页手工链路：
   - 通过页面登记 `ui-release-test`
   - 通过页面执行 `release`
-  - 通过页面把 `127.0.0.1:18110:http` 纳入管理
+  - 通过页面把发现服务纳入管理
+  - 通过页面完成“登记后自动启动再 release”组合回归
   - 结果截图：
     - `src/web/visual-qa/agent-services/manual-flow-register-release.png`
     - `src/web/visual-qa/agent-services/manual-flow-claim.png`
+    - `src/web/visual-qa/agent-services/manual-flow-register-start-release.png`
 - 数据核对：
   - `127.0.0.1:5173:http` 的 `iconUrl` 已回到 `/api/icon-assets/<id>/content`
   - `icon_assets` 表里同时能看到 `auto-favicon` 与 `custom-upload` 记录
 
 ## 已知限制
 
-- 本地图标上传已经进入 `IconAsset` + 本地文件，但还没有做旧图标清理和更完整的去重策略说明
-- Agent 服务页 claim 链路已打通，但“登记后自动启动再 release”这一条组合链路本轮没有单独补
+- 图标正式链路已打通，但旧图标清理、去重策略和历史 remote icon 迁入还没做
+- Agent 服务页的 claim / release 已可用，但更深的管理引导和筛选文案还没收细

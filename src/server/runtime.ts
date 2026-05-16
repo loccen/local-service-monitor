@@ -15,6 +15,7 @@ import type {
 import { mergeAppConfig } from "../core/defaults.js";
 import {
   ensureAutoIconAsset,
+  reconcileAllServiceIconAssets,
   readIconAssetContent,
   saveCustomIconAsset
 } from "../core/icon-assets.js";
@@ -157,6 +158,12 @@ export interface UpdateConfigInput {
   lanConcurrency?: number;
 }
 
+export interface IconAssetReconcileResult {
+  servicesScanned: number;
+  servicesMigrated: number;
+  assetsRemoved: number;
+}
+
 export interface LsmRuntimeOperations {
   addServiceToGroup(groupId: string, serviceId: string): Promise<GroupListItem | null>;
   claimManagedService(input: ClaimExistingServiceInput): Promise<ManagedServiceOperationResult>;
@@ -174,6 +181,7 @@ export interface LsmRuntimeOperations {
   getIconAssetContent(
     assetId: string
   ): Promise<{ asset: IconAsset; bytes: Buffer } | null>;
+  reconcileIconAssets(): Promise<IconAssetReconcileResult>;
   getRuntimeStatus(): Promise<Awaited<ReturnType<typeof buildRuntimeStatus>>>;
   getScan(scanId: string): Promise<ScanRun | null>;
   installAgentRules(input: InstallAgentRulesInput): Promise<InstallAgentRulesResult>;
@@ -387,6 +395,7 @@ export class LsmRuntime implements LsmRuntimeOperations {
     const store = openSqliteDataStore({ rootDir: this.rootDir });
 
     try {
+      await reconcileAllServiceIconAssets(store);
       return {
         hosts: toHostListItems(
           store.repositories.hosts.list(),
@@ -402,6 +411,7 @@ export class LsmRuntime implements LsmRuntimeOperations {
     const store = openSqliteDataStore({ rootDir: this.rootDir });
 
     try {
+      await reconcileAllServiceIconAssets(store);
       const host = store.repositories.hosts.get(address);
 
       if (!host) {
@@ -428,6 +438,7 @@ export class LsmRuntime implements LsmRuntimeOperations {
     const store = openSqliteDataStore({ rootDir: this.rootDir });
 
     try {
+      await reconcileAllServiceIconAssets(store);
       return {
         services: sortServicesByLastSeen(store.repositories.services.list())
       };
@@ -574,6 +585,16 @@ export class LsmRuntime implements LsmRuntimeOperations {
     }
   }
 
+  async reconcileIconAssets(): Promise<IconAssetReconcileResult> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      return await reconcileAllServiceIconAssets(store);
+    } finally {
+      store.close();
+    }
+  }
+
   async openService(serviceId: string): Promise<OpenServiceResult | null> {
     const store = openSqliteDataStore({ rootDir: this.rootDir });
 
@@ -601,6 +622,7 @@ export class LsmRuntime implements LsmRuntimeOperations {
     const store = openSqliteDataStore({ rootDir: this.rootDir });
 
     try {
+      await reconcileAllServiceIconAssets(store);
       const servicesById = new Map(
         store.repositories.services.list().map((service) => [service.id, service] as const)
       );

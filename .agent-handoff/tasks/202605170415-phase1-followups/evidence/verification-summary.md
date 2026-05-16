@@ -39,10 +39,12 @@
   - 结果：通过，自动 favicon 能回填成本地 `/api/icon-assets/<id>/content`。
 - `GET /api/icon-assets/:id/content`
   - 结果：通过，返回本地图标内容。
+- `POST /api/managed-services/:id/claim`
+  - 结果：通过，先登记无端口记录再 claim 到现有运行进程可以成功。
 - 分组页真实链路
   - 结果：通过页面完成服务改名、停止、重新启动、成员添加 / 移除、图标上传 / 自动图标切回。
 - Agent 服务页真实链路
-  - 结果：通过页面完成登记表单提交、`release`、`claim existing service`。
+  - 结果：通过页面完成登记表单提交、`release`、`claim existing service`、登记后自动启动再 `release`。
 
 ## 扫描识别
 
@@ -64,6 +66,5 @@
 
 ## 已知限制
 
-- 图标正式链路已经打通，但还没有做旧图标清理和更完整的去重策略。
-- Agent 服务页虽然已有 `claim existing service` 页面链路，但“登记后自动启动再 release”这种组合链路还没单独回归。
+- 图标正式链路已经打通，但旧图标清理、去重策略和历史 remote icon 迁入还没做。
 - `postinstall` 仍是“写 JSON，运行时再导入 SQLite”的旧思路。

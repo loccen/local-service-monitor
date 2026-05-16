@@ -1,4 +1,5 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { createServer } from "node:http";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -7,8 +8,17 @@ import { openSqliteDataStore } from "../../src/db/index.js";
 import { LsmRuntime } from "../../src/server/runtime.js";
 
 const tempRoots: string[] = [];
+const tempServers: Array<ReturnType<typeof createServer>> = [];
 
 afterEach(async () => {
+  await Promise.all(
+    tempServers.splice(0).map(
+      (server) =>
+        new Promise<void>((resolvePromise, reject) => {
+          server.close((error) => (error ? reject(error) : resolvePromise()));
+        })
+    )
+  );
   await Promise.all(
     tempRoots.splice(0).map((rootDir) => rm(rootDir, { recursive: true, force: true }))
   );
@@ -20,7 +30,7 @@ async function createTempRoot(): Promise<string> {
   return rootDir;
 }
 
-function createManagedMirrorService(): Service {
+function createManagedMirrorService(overrides: Partial<Service> = {}): Service {
   return {
     id: "127.0.0.1:4315:http",
     hostAddress: "127.0.0.1",
@@ -50,7 +60,34 @@ function createManagedMirrorService(): Service {
     serviceName: "qa-http",
     processId: 12345,
     desiredPort: 4315,
-    healthCheckUrl: "http://127.0.0.1:4315"
+    healthCheckUrl: "http://127.0.0.1:4315",
+    ...overrides
+  };
+}
+
+async function createIconServer(
+  responseBody = Buffer.from("icon")
+): Promise<{ server: ReturnType<typeof createServer>; url: string }> {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, {
+      "content-type": "image/png"
+    });
+    response.end(responseBody);
+  });
+  tempServers.push(server);
+
+  await new Promise<void>((resolvePromise) => {
+    server.listen(0, "127.0.0.1", () => resolvePromise());
+  });
+
+  const address = server.address();
+  if (!address || typeof address === "string") {
+    throw new Error("无法获取图标测试服务端口");
+  }
+
+  return {
+    server,
+    url: `http://127.0.0.1:${address.port}/favicon.png`
   };
 }
 
@@ -126,6 +163,74 @@ describe("运行时写接口", () => {
     try {
       expect(verifiedStore.repositories.services.get("127.0.0.1:4315:http")?.displayName).toBe("QA HTTP 持久");
       expect(verifiedStore.repositories.managedServices.get("managed-qa-http")?.displayName).toBe("QA HTTP 持久");
+    } finally {
+      verifiedStore.close();
+    }
+  });
+
+  it("会迁移历史 remote/data 图标并清理同服务旧资产", async () => {
+    const rootDir = await createTempRoot();
+    const { url } = await createIconServer(Buffer.from("remote-icon"));
+    const store = openSqliteDataStore({ rootDir });
+
+    try {
+      store.repositories.hosts.upsertDiscoveredHost(createHost());
+      store.repositories.services.upsertDiscoveredService(
+        createManagedMirrorService({
+          id: "service-auto",
+          port: 4301,
+          url: "http://127.0.0.1:4301",
+          iconUrl: url,
+          iconSource: "auto",
+          managedBy: "scan",
+          serviceName: null,
+          displayName: "自动图标服务"
+        })
+      );
+      store.repositories.services.upsertDiscoveredService(
+        createManagedMirrorService({
+          id: "service-custom",
+          port: 4302,
+          url: "http://127.0.0.1:4302",
+          iconUrl: "data:image/png;base64,aWNvbg==",
+          iconSource: "custom",
+          managedBy: "manual",
+          serviceName: null,
+          displayName: "自定义图标服务"
+        })
+      );
+
+      const stalePath = resolve(store.paths.iconsDir, "stale-custom-icon.bin");
+      await writeFile(stalePath, "stale", "utf8");
+      store.repositories.iconAssets.save({
+        id: "stale-custom-asset",
+        serviceId: "service-custom",
+        source: "custom-upload",
+        sourceUrl: null,
+        localPath: stalePath,
+        mimeType: "application/octet-stream",
+        hash: "stale-hash",
+        createdAt: "2026-05-17T05:20:00.000Z"
+      });
+    } finally {
+      store.close();
+    }
+
+    const runtime = new LsmRuntime(rootDir);
+    const summary = await runtime.reconcileIconAssets();
+
+    expect(summary.servicesScanned).toBe(2);
+    expect(summary.servicesMigrated).toBe(2);
+    expect(summary.assetsRemoved).toBe(1);
+
+    const verifiedStore = openSqliteDataStore({ rootDir });
+
+    try {
+      expect(verifiedStore.repositories.services.get("service-auto")?.iconUrl).toMatch(/^\/api\/icon-assets\/.+\/content$/);
+      expect(verifiedStore.repositories.services.get("service-custom")?.iconUrl).toMatch(/^\/api\/icon-assets\/.+\/content$/);
+      expect(verifiedStore.repositories.iconAssets.get("stale-custom-asset")).toBeNull();
+      expect(verifiedStore.repositories.iconAssets.listByService("service-auto")).toHaveLength(1);
+      expect(verifiedStore.repositories.iconAssets.listByService("service-custom")).toHaveLength(1);
     } finally {
       verifiedStore.close();
     }
