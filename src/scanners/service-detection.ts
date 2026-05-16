@@ -33,6 +33,50 @@ function bodyText(observations: ProbeObservation[]): string {
   return observations.map((observation) => observation.bodySnippet ?? "").join("\n");
 }
 
+function hasHealthStatusPayload(
+  observation: ProbeObservation | undefined
+): boolean {
+  return (
+    observation?.statusCode === 200 &&
+    includesText(observation.bodySnippet, /"status"\s*:/i)
+  );
+}
+
+function hasSpringRuntimeHint(observations: ProbeObservation[]): boolean {
+  return observations.some((observation) => {
+    const headers = observation.headers;
+
+    return (
+      includesText(headers.server, /\b(?:apache-coyote|tomcat|jetty|undertow|spring)\b/i) ||
+      includesText(headers["x-powered-by"], /\bspring\b/i) ||
+      includesText(headers["x-application-context"], /.+/) ||
+      includesText(observation.bodySnippet, /whitelabel error page|spring boot/i)
+    );
+  });
+}
+
+function hasDockerRegistryHint(
+  observation: ProbeObservation | undefined
+): boolean {
+  if (!observation) {
+    return false;
+  }
+
+  if (
+    includesText(
+      observation.headers["docker-distribution-api-version"],
+      /^registry/i
+    )
+  ) {
+    return true;
+  }
+
+  return (
+    observation.statusCode === 401 &&
+    includesText(observation.headers["www-authenticate"], /\b(?:bearer|basic)\b/i)
+  );
+}
+
 export function detectServiceType(
   observations: ProbeObservation[]
 ): ServiceFingerprint {
@@ -72,15 +116,15 @@ export function detectServiceType(
   }
 
   if (
-    (actuatorHealth?.statusCode === 200 &&
-      includesText(actuatorHealth.bodySnippet, /"status"\s*:/i)) ||
-    (apiHealth?.statusCode === 200 &&
-      includesText(apiHealth.bodySnippet, /"status"\s*:/i))
+    hasHealthStatusPayload(actuatorHealth) ||
+    (hasHealthStatusPayload(apiHealth) && hasSpringRuntimeHint(observations))
   ) {
     return {
       serviceType: "spring-boot",
       confidence: 95,
-      evidence: "命中 Spring Boot 健康检查特征"
+      evidence: hasHealthStatusPayload(actuatorHealth)
+        ? "命中 Spring Boot Actuator 健康检查特征"
+        : "命中 Spring Boot 健康接口与运行时特征"
     };
   }
 
@@ -107,9 +151,7 @@ export function detectServiceType(
   }
 
   if (
-    includesText(dockerV2?.headers["docker-distribution-api-version"], /^registry/i) ||
-    dockerV2?.statusCode === 401 ||
-    dockerV2?.statusCode === 200
+    hasDockerRegistryHint(dockerV2)
   ) {
     return {
       serviceType: "docker-registry",
@@ -184,4 +226,3 @@ export function detectServiceType(
     evidence: root?.statusCode ? `HTTP ${root.statusCode}` : "可访问 Web 端口"
   };
 }
-
