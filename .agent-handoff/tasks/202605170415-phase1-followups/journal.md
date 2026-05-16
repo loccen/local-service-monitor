@@ -56,3 +56,18 @@
   - 已同步更新三页 `ui-spec`
   - 合并态已通过 `npm run typecheck`、`npm run build`、`npm test`
 - 遗留：还没有补 `Groups` / `Agent Services` 的 visual QA
+
+## 2026-05-17T05:18:00+08:00 前端视觉验收与动作接线
+
+- 动作：按 `image2code-skill` 重新接管 `Groups` / `Agent Services`，修复公共取数 hook、补页面动作、修正 `ui-spec` 验收配置并运行 visual QA runner
+- 结果：
+  - 修复 `useApiResource` 自我 abort 导致页面永远停在 `loading`
+  - 分组页补上分组改名、服务改名、managed service 启停动作
+  - Agent 服务页补上 start / stop / restart / release 动作
+  - 修复受管服务镜像改名不会同步写回 `managed_services.display_name` 的问题，并新增 `tests/unit/runtime.test.ts`
+  - `src/web/visual-qa/groups/visual-qa-report.json` 与 `src/web/visual-qa/agent-services/visual-qa-report.json` 已 `passed=true`
+  - 手工链路证据已写入 `evidence/frontend-ui-qa-20260517.md`
+- 遗留：
+  - Agent 服务页“注册服务”仍是占位
+  - `release` 动作还没有单独做 UI 级手工回归
+  - 分组成员增删与图标设置仍未补完整页面交互

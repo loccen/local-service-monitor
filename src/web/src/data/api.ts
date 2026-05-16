@@ -40,6 +40,12 @@ export interface ApiManagedService extends ManagedService {
   lastMcpCall: ApiMcpCall | null;
 }
 
+export interface ApiManagedServiceOperationResult {
+  status: string;
+  message: string;
+  managedService: ApiManagedService | null;
+}
+
 interface ApiErrorPayload {
   message?: string;
   status?: string;
@@ -59,6 +65,18 @@ async function readJson<T>(response: Response): Promise<T> {
   }
 
   return (await response.json()) as T;
+}
+
+async function sendJson<T>(url: string, init: RequestInit = {}): Promise<T> {
+  return readJson<T>(
+    await fetch(url, {
+      ...init,
+      headers: {
+        "content-type": "application/json",
+        ...(init.headers ?? {})
+      }
+    })
+  );
 }
 
 export async function getRuntimeStatus(signal: AbortSignal): Promise<RuntimeStatus> {
@@ -101,13 +119,83 @@ export async function listMcpCalls(
 }
 
 export async function createScanTask(mode: ScanMode): Promise<{ scanId: string }> {
-  return readJson<{ scanId: string }>(
-    await fetch("/api/scans", {
+  return sendJson<{ scanId: string }>("/api/scans", {
+    method: "POST",
+    body: JSON.stringify({ mode })
+  });
+}
+
+export async function updateService(
+  serviceId: string,
+  input: {
+    displayName?: string | null;
+    iconUrl?: string | null;
+    iconSource?: Service["iconSource"];
+  }
+): Promise<{ service: Service }> {
+  return sendJson<{ service: Service }>(`/api/services/${encodeURIComponent(serviceId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input)
+  });
+}
+
+export async function updateGroup(
+  groupId: string,
+  input: {
+    name?: string;
+    description?: string | null;
+  }
+): Promise<{ group: ApiGroup }> {
+  return sendJson<{ group: ApiGroup }>(`/api/groups/${encodeURIComponent(groupId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input)
+  });
+}
+
+export async function startManagedService(
+  managedServiceId: string
+): Promise<ApiManagedServiceOperationResult> {
+  return sendJson<ApiManagedServiceOperationResult>(
+    `/api/managed-services/${encodeURIComponent(managedServiceId)}/start`,
+    {
       method: "POST",
-      headers: {
-        "content-type": "application/json"
-      },
-      body: JSON.stringify({ mode })
-    })
+      body: JSON.stringify({})
+    }
+  );
+}
+
+export async function stopManagedService(
+  managedServiceId: string
+): Promise<ApiManagedServiceOperationResult> {
+  return sendJson<ApiManagedServiceOperationResult>(
+    `/api/managed-services/${encodeURIComponent(managedServiceId)}/stop`,
+    {
+      method: "POST",
+      body: JSON.stringify({})
+    }
+  );
+}
+
+export async function restartManagedService(
+  managedServiceId: string
+): Promise<ApiManagedServiceOperationResult> {
+  return sendJson<ApiManagedServiceOperationResult>(
+    `/api/managed-services/${encodeURIComponent(managedServiceId)}/restart`,
+    {
+      method: "POST",
+      body: JSON.stringify({})
+    }
+  );
+}
+
+export async function releaseManagedService(
+  managedServiceId: string
+): Promise<ApiManagedServiceOperationResult> {
+  return sendJson<ApiManagedServiceOperationResult>(
+    `/api/managed-services/${encodeURIComponent(managedServiceId)}/release`,
+    {
+      method: "POST",
+      body: JSON.stringify({})
+    }
   );
 }

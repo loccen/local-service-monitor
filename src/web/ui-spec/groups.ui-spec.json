@@ -54,10 +54,10 @@
         "component": "sidebarPanel",
         "parentId": "groups-page",
         "bbox": {
-          "x": 350,
-          "y": 124,
-          "width": 318,
-          "height": 900,
+          "x": 367,
+          "y": 152,
+          "width": 280,
+          "height": 220,
           "source": "image-1",
           "confidence": 0.87
         }
@@ -69,10 +69,10 @@
         "component": "table",
         "parentId": "groups-page",
         "bbox": {
-          "x": 704,
-          "y": 208,
-          "width": 822,
-          "height": 360,
+          "x": 707,
+          "y": 225,
+          "width": 759,
+          "height": 256,
           "source": "image-1",
           "confidence": 0.8
         }
@@ -84,10 +84,10 @@
         "component": "detailPanel",
         "parentId": "groups-page",
         "bbox": {
-          "x": 1450,
-          "y": 120,
-          "width": 566,
-          "height": 904,
+          "x": 1526,
+          "y": 152,
+          "width": 479,
+          "height": 854,
           "source": "image-1",
           "confidence": 0.86
         }
@@ -146,12 +146,13 @@
       "PATCH /api/groups/:id",
       "PATCH /api/services/:id"
     ],
-    "bindings": [
-      "左侧分组列表使用 GET /api/groups",
-      "中部表格只显示当前分组的 services",
-      "右侧详情尝试用 GET /api/managed-services 补齐 PID、项目目录、启动命令和健康检查",
-      "编辑分组、服务重命名和启停按钮先保留占位，等待后端接口开放"
-    ]
+      "bindings": [
+        "左侧分组列表使用 GET /api/groups",
+        "中部表格只显示当前分组的 services",
+        "右侧详情使用 GET /api/managed-services 补齐 PID、项目目录、启动命令和健康检查",
+        "分组改名走 PATCH /api/groups/:id，服务重命名走 PATCH /api/services/:id",
+        "MCP 管理的服务在右侧详情里可直接调用 start/stop/restart"
+      ]
   },
   "responsive": {
     "breakpoints": [
@@ -189,14 +190,16 @@
         "relationTolerancePx": 18,
         "colorDeltaMax": 24,
         "regionDiffMax": 0.24,
-        "pageDiffMax": 0.28
+        "pageDiffMax": 0.28,
+        "pageDiffPixelsMax": 180000
       },
       "requiredNodes": [
         {
           "id": "groups-list-panel",
           "selector": "[data-ui-id='groups-list-panel']",
           "checks": [
-            "visible"
+            "visible",
+            "bbox"
           ],
           "priority": "high"
         },
@@ -204,7 +207,8 @@
           "id": "groups-service-table",
           "selector": "[data-ui-id='groups-service-table']",
           "checks": [
-            "visible"
+            "visible",
+            "bbox"
           ],
           "priority": "high"
         },
@@ -212,7 +216,8 @@
           "id": "groups-detail-panel",
           "selector": "[data-ui-id='groups-detail-panel']",
           "checks": [
-            "visible"
+            "visible",
+            "bbox"
           ],
           "priority": "high"
         }

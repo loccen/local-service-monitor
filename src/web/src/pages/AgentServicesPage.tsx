@@ -9,7 +9,14 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { listManagedServices, listMcpCalls } from "../data/api";
+import {
+  listManagedServices,
+  listMcpCalls,
+  releaseManagedService,
+  restartManagedService,
+  startManagedService,
+  stopManagedService
+} from "../data/api";
 import type { RuntimeController } from "../data/runtime";
 import { useApiResource } from "../data/useApiResource";
 import {
@@ -58,6 +65,9 @@ export function AgentServicesPage() {
   const [selectedBucketId, setSelectedBucketId] = useState("all");
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
   const [logTab, setLogTab] = useState<"stdout" | "stderr">("stdout");
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
   const scanSummary = toScanSummary(runtime.resource.data);
   const managedServices = pageResource.data?.managedServices ?? [];
   const statusBuckets = toStatusBuckets(managedServices);
@@ -107,6 +117,44 @@ export function AgentServicesPage() {
 
     window.open(url, "_blank", "noopener,noreferrer");
   }
+
+  async function runManagedAction(action: "start" | "restart" | "stop" | "release") {
+    if (!selectedService) {
+      return;
+    }
+
+    if (action === "stop" && !window.confirm("确认停止当前受管服务吗？")) {
+      return;
+    }
+    if (action === "release" && !window.confirm("确认解除当前服务的管理关系吗？这不会停止进程。")) {
+      return;
+    }
+
+    setPendingAction(action);
+    setActionError(null);
+    setActionMessage(null);
+
+    try {
+      const result = action === "start"
+        ? await startManagedService(selectedService.id)
+        : action === "restart"
+          ? await restartManagedService(selectedService.id)
+          : action === "stop"
+            ? await stopManagedService(selectedService.id)
+            : await releaseManagedService(selectedService.id);
+
+      setActionMessage(result.message);
+      pageResource.refresh();
+      runtime.resource.refresh();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "服务操作失败，请稍后重试。");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  const primaryActionLabel = selectedService?.status === "running" ? "重启" : "启动";
+  const primaryActionType = selectedService?.status === "running" ? "restart" : "start";
 
   return (
     <div className="page-grid page-grid--agents" data-ui-id="agent-services-page">
@@ -185,6 +233,13 @@ export function AgentServicesPage() {
             </div>
           }
         >
+          {actionError ? (
+            <p className="section-hint section-hint--danger">{actionError}</p>
+          ) : null}
+          {actionMessage ? (
+            <p className="section-hint">{actionMessage}</p>
+          ) : null}
+
           <div className="table table--agents" data-ui-id="agent-service-table">
             <div className="table__head">
               <span>服务名称</span>
@@ -350,22 +405,37 @@ export function AgentServicesPage() {
                 <button className="button button--primary" onClick={() => openUrl(selectedService.url)} type="button">
                   打开服务
                 </button>
-                <button className="button button--secondary" disabled type="button">
+                <button
+                  className="button button--secondary"
+                  disabled={pendingAction !== null}
+                  onClick={() => void runManagedAction(primaryActionType)}
+                  type="button"
+                >
                   <RefreshCw size={16} />
-                  重启
+                  {primaryActionLabel}
                 </button>
-                <button className="button button--danger" disabled type="button">
+                <button
+                  className="button button--danger"
+                  disabled={selectedService.status !== "running" || pendingAction !== null}
+                  onClick={() => void runManagedAction("stop")}
+                  type="button"
+                >
                   <Power size={16} />
                   停止
                 </button>
               </div>
 
-              <button className="button button--ghost button--full" disabled type="button">
+              <button
+                className="button button--ghost button--full"
+                disabled={pendingAction !== null}
+                onClick={() => void runManagedAction("release")}
+                type="button"
+              >
                 解除管理
               </button>
 
               <p className="section-hint">
-                当前页已使用真实受管服务列表、日志摘要和调用记录；`start/stop/restart/release` 等操作还依赖后端实际开放对应 REST 接口。
+                当前页已使用真实受管服务列表、日志摘要和调用记录，启动、停止、重启和解除管理都直接调用现有 REST 接口。
               </p>
 
               <SectionCard title="结构化返回预览">

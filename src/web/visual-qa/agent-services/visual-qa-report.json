@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0",
+  "passed": true,
+  "score": 1,
+  "targetUrl": "http://127.0.0.1:4312/agent-services",
+  "thresholds": {
+    "bboxTolerancePx": 24,
+    "relationTolerancePx": 18,
+    "colorDeltaMax": 26,
+    "regionDiffMax": 0.28,
+    "pageDiffMax": 0.32,
+    "pageDiffPixelsMax": 260000
+  },
+  "viewport": {
+    "width": 2048,
+    "height": 1048,
+    "deviceScaleFactor": 1
+  },
+  "summary": {
+    "requiredNodes": 5,
+    "failures": 0,
+    "warnings": 0
+  },
+  "failures": [],
+  "warnings": [],
+  "artifacts": {
+    "actualScreenshot": "/Users/loccen/Documents/local-service-monitor/src/web/visual-qa/agent-services/actual.png",
+    "pageDiff": "/Users/loccen/Documents/local-service-monitor/src/web/visual-qa/agent-services/page-diff.png",
+    "failedRegions": [],
+    "report": "/Users/loccen/Documents/local-service-monitor/src/web/visual-qa/agent-services/visual-qa-report.json"
+  },
+  "pageDiff": {
+    "compared": true,
+    "diffPixels": 234603,
+    "totalPixels": 2146304,
+    "diffRatio": 0.10930557833373092,
+    "diffFile": "/Users/loccen/Documents/local-service-monitor/src/web/visual-qa/agent-services/page-diff.png"
+  }
+}

@@ -54,10 +54,10 @@
         "component": "sidebarPanel",
         "parentId": "agent-services-page",
         "bbox": {
-          "x": 348,
-          "y": 124,
-          "width": 260,
-          "height": 428,
+          "x": 367,
+          "y": 152,
+          "width": 236,
+          "height": 372,
           "source": "image-1",
           "confidence": 0.84
         }
@@ -69,10 +69,10 @@
         "component": "table",
         "parentId": "agent-services-page",
         "bbox": {
-          "x": 628,
-          "y": 190,
-          "width": 900,
-          "height": 334,
+          "x": 663,
+          "y": 293,
+          "width": 861,
+          "height": 167,
           "source": "image-1",
           "confidence": 0.82
         }
@@ -84,10 +84,10 @@
         "component": "logPanel",
         "parentId": "agent-services-page",
         "bbox": {
-          "x": 628,
-          "y": 602,
-          "width": 646,
-          "height": 318,
+          "x": 644,
+          "y": 496,
+          "width": 507,
+          "height": 374,
           "source": "image-1",
           "confidence": 0.81
         }
@@ -99,10 +99,10 @@
         "component": "listPanel",
         "parentId": "agent-services-page",
         "bbox": {
-          "x": 1292,
-          "y": 602,
-          "width": 244,
-          "height": 318,
+          "x": 1169,
+          "y": 496,
+          "width": 374,
+          "height": 374,
           "source": "image-1",
           "confidence": 0.76
         }
@@ -114,10 +114,10 @@
         "component": "detailPanel",
         "parentId": "agent-services-page",
         "bbox": {
-          "x": 1546,
-          "y": 120,
-          "width": 470,
-          "height": 904,
+          "x": 1584,
+          "y": 152,
+          "width": 421,
+          "height": 854,
           "source": "image-1",
           "confidence": 0.85
         }
@@ -178,13 +178,14 @@
       "GET /api/managed-services/:id",
       "GET /api/mcp-calls"
     ],
-    "bindings": [
-      "主表格使用 GET /api/managed-services",
-      "状态桶和搜索在前端本地过滤",
-      "日志面板直接读取 managedService.stdoutTail / stderrTail 摘要",
-      "调用记录来自 GET /api/mcp-calls 并按 selected managedServiceId 过滤",
-      "结构化返回预览当前退化为 responseSummary 解析结果，等待后端暴露 responseJson"
-    ]
+      "bindings": [
+        "主表格使用 GET /api/managed-services",
+        "状态桶和搜索在前端本地过滤",
+        "日志面板直接读取 managedService.stdoutTail / stderrTail 摘要",
+        "调用记录来自 GET /api/mcp-calls 并按 selected managedServiceId 过滤",
+        "服务详情里的启动、停止、重启、解除管理直接调用现有 managed service REST 接口",
+        "结构化返回预览当前退化为 responseSummary 解析结果，等待后端暴露 responseJson"
+      ]
   },
   "responsive": {
     "breakpoints": [
@@ -222,14 +223,16 @@
         "relationTolerancePx": 18,
         "colorDeltaMax": 26,
         "regionDiffMax": 0.28,
-        "pageDiffMax": 0.32
+        "pageDiffMax": 0.32,
+        "pageDiffPixelsMax": 260000
       },
       "requiredNodes": [
         {
           "id": "agent-status-panel",
           "selector": "[data-ui-id='agent-status-panel']",
           "checks": [
-            "visible"
+            "visible",
+            "bbox"
           ],
           "priority": "high"
         },
@@ -237,7 +240,8 @@
           "id": "agent-service-table",
           "selector": "[data-ui-id='agent-service-table']",
           "checks": [
-            "visible"
+            "visible",
+            "bbox"
           ],
           "priority": "high"
         },
@@ -245,7 +249,8 @@
           "id": "agent-log-panel",
           "selector": "[data-ui-id='agent-log-panel']",
           "checks": [
-            "visible"
+            "visible",
+            "bbox"
           ],
           "priority": "medium"
         },
@@ -253,7 +258,8 @@
           "id": "agent-calls-panel",
           "selector": "[data-ui-id='agent-calls-panel']",
           "checks": [
-            "visible"
+            "visible",
+            "bbox"
           ],
           "priority": "medium"
         },
@@ -261,7 +267,8 @@
           "id": "agent-detail-panel",
           "selector": "[data-ui-id='agent-detail-panel']",
           "checks": [
-            "visible"
+            "visible",
+            "bbox"
           ],
           "priority": "high"
         }

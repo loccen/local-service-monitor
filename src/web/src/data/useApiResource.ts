@@ -73,7 +73,7 @@ export function useApiResource<T>(
     return () => {
       controller.abort();
     };
-  }, [manualRefreshKey, pollKey, runLoad, ...deps]);
+  }, [manualRefreshKey, pollKey, ...deps]);
 
   useEffect(() => {
     if (!options.pollMs) {

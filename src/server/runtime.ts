@@ -424,11 +424,48 @@ export class LsmRuntime implements LsmRuntimeOperations {
     const store = openSqliteDataStore({ rootDir: this.rootDir });
 
     try {
-      return store.repositories.services.updateUserPreferences(serviceId, {
-        displayName: input.displayName,
-        iconUrl: input.iconUrl,
-        iconSource: input.iconSource
-      });
+      const existing = store.repositories.services.get(serviceId);
+      if (!existing) {
+        return null;
+      }
+
+      const preferences: {
+        displayName?: string | null;
+        iconUrl?: string | null;
+        iconSource?: Service["iconSource"];
+      } = {};
+
+      if (input.displayName !== undefined) {
+        preferences.displayName = input.displayName;
+      }
+      if (input.iconUrl !== undefined) {
+        preferences.iconUrl = input.iconUrl;
+      }
+      if (input.iconSource !== undefined) {
+        preferences.iconSource = input.iconSource;
+      }
+
+      const updatedService = store.repositories.services.updateUserPreferences(serviceId, preferences);
+
+      if (
+        existing.managedBy === "lsm-mcp" &&
+        existing.serviceName &&
+        input.displayName !== undefined
+      ) {
+        const managedService = store.repositories.managedServices
+          .list()
+          .find((candidate) => candidate.serviceId === serviceId);
+
+        if (managedService) {
+          store.repositories.managedServices.save({
+            ...managedService,
+            displayName: input.displayName,
+            lastActivityAt: new Date().toISOString()
+          });
+        }
+      }
+
+      return updatedService;
     } finally {
       store.close();
     }

@@ -1,5 +1,6 @@
 import {
   CircleEllipsis,
+  LoaderCircle,
   FolderOpen,
   Pencil,
   Power,
@@ -7,7 +8,15 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
-import { listGroups, listManagedServices } from "../data/api";
+import {
+  listGroups,
+  listManagedServices,
+  restartManagedService,
+  startManagedService,
+  stopManagedService,
+  updateGroup,
+  updateService
+} from "../data/api";
 import type { RuntimeController } from "../data/runtime";
 import { useApiResource } from "../data/useApiResource";
 import {
@@ -48,6 +57,9 @@ export function GroupsPage() {
     { pollMs: 30_000 }
   );
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
   const scanSummary = toScanSummary(runtime.resource.data);
   const groups = groupsResource.data?.groups ?? [];
   const activeGroup = groups.find((group) => group.id === params.groupId) ?? groups[0] ?? null;
@@ -62,7 +74,8 @@ export function GroupsPage() {
     }
 
     if (!selectedServiceId || !activeGroupServices.some((service) => service.id === selectedServiceId)) {
-      setSelectedServiceId(activeGroupServices[0]!.id);
+      const preferredService = activeGroupServices.find((service) => service.managedBy === "lsm-mcp") ?? activeGroupServices[0]!;
+      setSelectedServiceId(preferredService.id);
     }
   }, [activeGroupServices, selectedServiceId]);
 
@@ -74,6 +87,100 @@ export function GroupsPage() {
   function openUrl(url: string) {
     window.open(url, "_blank", "noopener,noreferrer");
   }
+
+  async function renameActiveGroup() {
+    if (!activeGroup) {
+      return;
+    }
+
+    const nextName = window.prompt("请输入新的分组名称", activeGroup.name)?.trim();
+    if (!nextName || nextName === activeGroup.name) {
+      return;
+    }
+
+    const nextDescription = window.prompt("请输入分组说明", activeGroup.description ?? "") ?? activeGroup.description;
+
+    setPendingAction("rename-group");
+    setActionError(null);
+    setActionMessage(null);
+
+    try {
+      await updateGroup(activeGroup.id, {
+        name: nextName,
+        description: nextDescription?.trim() || null
+      });
+      setActionMessage(`已更新分组：${nextName}`);
+      groupsResource.refresh();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "更新分组失败，请稍后重试。");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function renameSelectedService() {
+    if (!selectedService) {
+      return;
+    }
+
+    const currentName = getServiceDisplayName(selectedService);
+    const nextName = window.prompt("请输入新的服务名称", currentName)?.trim();
+    if (!nextName || nextName === currentName) {
+      return;
+    }
+
+    setPendingAction("rename-service");
+    setActionError(null);
+    setActionMessage(null);
+
+    try {
+      await updateService(selectedService.id, {
+        displayName: nextName
+      });
+      setActionMessage(`已更新服务名称：${nextName}`);
+      groupsResource.refresh();
+      runtime.resource.refresh();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "更新服务名称失败，请稍后重试。");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function runManagedAction(action: "start" | "restart" | "stop") {
+    if (!selectedManagedService) {
+      return;
+    }
+
+    const isStop = action === "stop";
+    if (isStop && !window.confirm("确认停止当前受管服务吗？")) {
+      return;
+    }
+
+    setPendingAction(action);
+    setActionError(null);
+    setActionMessage(null);
+
+    try {
+      const result = action === "start"
+        ? await startManagedService(selectedManagedService.id)
+        : action === "restart"
+          ? await restartManagedService(selectedManagedService.id)
+          : await stopManagedService(selectedManagedService.id);
+
+      setActionMessage(result.message);
+      groupsResource.refresh();
+      runtime.resource.refresh();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "服务操作失败，请稍后重试。");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  const canOperateManagedService = Boolean(selectedManagedService);
+  const managedActionLabel = selectedManagedService?.status === "running" ? "重启" : "启动";
+  const managedActionType = selectedManagedService?.status === "running" ? "restart" : "start";
 
   return (
     <div className="page-grid page-grid--groups" data-ui-id="groups-page">
@@ -123,7 +230,13 @@ export function GroupsPage() {
           title={activeGroup ? `分组： ${activeGroup.name} (${activeGroupServices.length})` : "分组： 暂无数据"}
           actions={
             <div className="inline-actions">
-              <button className="icon-action" disabled type="button" aria-label="编辑">
+              <button
+                className="icon-action"
+                disabled={!activeGroup || pendingAction === "rename-group"}
+                onClick={renameActiveGroup}
+                type="button"
+                aria-label="编辑"
+              >
                 <Pencil size={16} />
               </button>
               <button className="icon-action" onClick={groupsResource.refresh} type="button" aria-label="刷新分组">
@@ -132,6 +245,13 @@ export function GroupsPage() {
             </div>
           }
         >
+          {actionError ? (
+            <p className="section-hint section-hint--danger">{actionError}</p>
+          ) : null}
+          {actionMessage ? (
+            <p className="section-hint">{actionMessage}</p>
+          ) : null}
+
           <div className="table table--services" data-ui-id="groups-service-table">
             <div className="table__head">
               <span>图标</span>
@@ -231,7 +351,21 @@ export function GroupsPage() {
                 )}
               </div>
 
-              <FieldShell label="服务名称" value={getServiceDisplayName(selectedService)} />
+              <FieldShell
+                label="服务名称"
+                value={getServiceDisplayName(selectedService)}
+                trailing={
+                  <button
+                    className="icon-action"
+                    disabled={pendingAction === "rename-service"}
+                    onClick={renameSelectedService}
+                    type="button"
+                    aria-label="编辑服务名称"
+                  >
+                    {pendingAction === "rename-service" ? <LoaderCircle size={16} className="state-message__spinner" /> : <Pencil size={16} />}
+                  </button>
+                }
+              />
               <FieldShell label="URL" value={selectedService.url} />
 
               <KeyValueList items={toGroupDetailFields(selectedService, selectedManagedService)} />
@@ -258,19 +392,28 @@ export function GroupsPage() {
                 <button className="button button--primary" onClick={() => openUrl(selectedService.url)} type="button">
                   打开服务
                 </button>
-                <button className="button button--secondary" disabled type="button">
+                <button
+                  className="button button--secondary"
+                  disabled={!canOperateManagedService || pendingAction !== null}
+                  onClick={() => void runManagedAction(managedActionType)}
+                  type="button"
+                >
                   <RefreshCw size={16} />
-                  重启
+                  {managedActionLabel}
                 </button>
-                <button className="button button--danger" disabled type="button">
+                <button
+                  className="button button--danger"
+                  disabled={!canOperateManagedService || selectedManagedService?.status !== "running" || pendingAction !== null}
+                  onClick={() => void runManagedAction("stop")}
+                  type="button"
+                >
                   <Power size={16} />
                   停止
                 </button>
               </div>
 
               <p className="section-hint">
-                当前已接上真实分组数据；服务重命名、分组编辑、启停操作还依赖 `PATCH /api/services/:id`、
-                `PATCH /api/groups/:id` 和受管服务操作接口实际开放。
+                当前分组和服务详情已接到真实 API。只有 `lsm-mcp` 管理的服务才支持这里的启动、重启和停止动作。
               </p>
             </>
           ) : (
