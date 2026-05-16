@@ -1,0 +1,43 @@
+{
+  "task_id": "202605170415-phase1-followups",
+  "title": "首版实现后的补齐与验收计划",
+  "status": "handoff-ready",
+  "created_at": "2026-05-17T04:19:13+08:00",
+  "updated_at": "2026-05-17T04:21:52+08:00",
+  "owners": ["loccen"],
+  "branch": "main",
+  "worktree": "/Users/loccen/Documents/local-service-monitor",
+  "truth_sources": ["docs/implementation-plan.md", "docs/data-model.md", "docs/scanning-design.md", "docs/agent-mcp-design.md", "docs/api-cli-design.md", "docs/web-ui-design.md", "docs/verification-plan.md", "src", "tests"],
+  "next_step": "先补 REST 详情和写接口，最小目标是 hosts 详情、services/group 写接口、managed-service 详情与日志接口；随后再把前端从 mock 数据切到真实 API。",
+  "blockers": [],
+  "evidence_paths": [
+    ".agent-handoff/tasks/202605170415-phase1-followups/evidence/remaining-work-analysis.md",
+    ".agent-handoff/tasks/202605170415-phase1-followups/evidence/verification-summary.md",
+    "src/web/visual-qa/hosts/visual-qa-report.json"
+  ],
+  "related_commits": [
+    "c96dd50",
+    "bc02f84",
+    "e04c674",
+    "93a9ebe",
+    "f08a38e",
+    "75b426e",
+    "74ef9e2"
+  ],
+  "related_tasks": [],
+  "supersedes": [],
+  "protocol_version": 1,
+  "skill_revision": "1.0.1",
+  "integrations": {
+    "cli": {
+      "entry": "dist/cli/bin/lsm.js"
+    },
+    "mcp": {
+      "entry": "dist/mcp/bin/lsm-mcp.js"
+    },
+    "frontend": {
+      "ui_spec_dir": "src/web/ui-spec",
+      "visual_qa_report": "src/web/visual-qa/hosts/visual-qa-report.json"
+    }
+  }
+}
