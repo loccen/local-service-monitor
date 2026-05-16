@@ -65,7 +65,7 @@
   - 前端缺口：页面仍主要读 `src/web/src/mockData.ts`；还没有真实数据加载、空态/失败态、服务编辑、分组编辑、图标设置、managed service 详情/日志联动。
   - 视觉验收缺口：只有主机页做过 visual QA；分组页和 Agent 服务页没有自动视觉验收产物，主机页也还用了部分 mask。
   - 扫描缺口：`serviceType` 规则存在误判；还没有 `arp`、`dns-sd`、favicon 文件落盘、刷新模式强化、细粒度进度和更强的取消能力。
-  - 安装与发布缺口：`postinstall` 仍是“写 JSON，再由运行时导入 SQLite”；还没有做 `npm pack`、`npm install -g <tgz>`、本地安装体验和 doctor 文档化验收。
+  - 安装与发布缺口：`postinstall` 仍是“写 JSON，再由运行时导入 SQLite”；不过本地 `npm pack`、隔离式全局安装、`lsm doctor`、`lsm serve` 和 `lsm-mcp initialize/tools/list` 的基础 smoke 已补齐，并有自动验收脚本与证据。更完整的业务手工验收仍未做。
 - 阻塞：
   - 当前没有硬阻塞。
   - 后续需要先定一条主线，否则很容易同时碰 API、前端、扫描和打包，导致上下文再次膨胀。
