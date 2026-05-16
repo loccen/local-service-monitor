@@ -4,7 +4,11 @@
 
 当前状态：已完成产品与技术实施计划，见 [docs/implementation-plan.md](docs/implementation-plan.md)。
 
-核心页面原型图：见 [docs/assets/core-page-prototype-2k-v2.png](docs/assets/core-page-prototype-2k-v2.png)。
+当前原型图：
+
+- 分组页：[docs/assets/prototype-group-page-2k.png](docs/assets/prototype-group-page-2k.png)
+- 主机页：[docs/assets/prototype-hosts-page-2k.png](docs/assets/prototype-hosts-page-2k.png)
+- Agent 服务页：[docs/assets/prototype-agent-services-page-2k.png](docs/assets/prototype-agent-services-page-2k.png)
 
 发布目标：最终以 npm 包形式交付，用户通过 npm 安装后即可运行。安装过程需要检测必要运行环境；可选增强依赖如 `nmap` 在可交互环境中提示用户选择是否安装，未安装时仍使用内置扫描器。
 
