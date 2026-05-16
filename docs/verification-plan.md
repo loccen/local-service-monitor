@@ -24,6 +24,7 @@
 - `lsm agents install-rules` 能在用户确认后向 AGENTS.md / CLAUDE.md 写入幂等规则块，并创建备份。
 - npm 包本地打包后可通过 `npm install -g <tgz>` 安装并运行 `lsm`。
 - SQLite 中能保留历史记录，服务下线后能显示最近在线时间。
+- 原型新增或删除可见功能时，同步更新 [prototype-data-coverage.md](prototype-data-coverage.md)，确保数据模型或删减说明可追踪。
 
 ## 单元测试
 
@@ -59,6 +60,7 @@
 - 配置 Codex 或 Claude 调用 `lsm-mcp`，让 agent 启动一个本地开发服务，确认 LSM 面板同步状态。
 - 执行 `lsm agents install-rules`，确认写入前有提示、写入后有备份、重复执行不会重复追加规则。
 - 使用 `npm pack` 生成 tgz，再用 `npm install -g` 验证安装体验和 `lsm doctor`。
+- 对照三张原型图检查页面可见字段是否都能从数据模型、API 或运行时派生数据获得。
 
 ## 注意事项
 

@@ -4,6 +4,8 @@
 
 当前状态：已完成产品与技术实施计划，入口见 [docs/implementation-plan.md](docs/implementation-plan.md)。实现细节已按子任务拆分到 `docs/` 下的领域文档，便于后续给子代理派发。
 
+原型与数据模型覆盖核对：见 [docs/prototype-data-coverage.md](docs/prototype-data-coverage.md)。
+
 当前原型图：
 
 - 分组页：[docs/assets/prototype-group-page-2k.png](docs/assets/prototype-group-page-2k.png)

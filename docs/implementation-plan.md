@@ -19,6 +19,7 @@
 | [web-ui-design.md](web-ui-design.md) | Web 前端实现 | 主机页、分组页、Agent 服务页、详情抽屉、原型图引用 |
 | [npm-installation.md](npm-installation.md) | npm 发布与安装体验 | `package.json`、`postinstall`、可选依赖、平台检测、默认配置 |
 | [verification-plan.md](verification-plan.md) | 测试与验收 | 单元测试、集成测试、手动验收、注意事项 |
+| [prototype-data-coverage.md](prototype-data-coverage.md) | 原型与数据契约核对 | 原型功能覆盖矩阵、已补字段、删减功能 |
 
 ## 已确认决策
 
@@ -194,6 +195,7 @@ docs/
 - Web 子代理：本文件 + [web-ui-design.md](web-ui-design.md) + 三张原型图 + [api-cli-design.md](api-cli-design.md)。
 - 安装子代理：本文件 + [npm-installation.md](npm-installation.md)。
 - QA 子代理：本文件 + [verification-plan.md](verification-plan.md)。
+- 契约核对子代理：本文件 + [prototype-data-coverage.md](prototype-data-coverage.md) + 相关领域文档。
 
 主代理整合时需要核对跨模块契约，尤其是：
 
