@@ -75,6 +75,7 @@ export interface ManagedServiceRepository {
   list(): ManagedService[];
   get(id: string): ManagedService | null;
   save(service: ManagedService): ManagedService;
+  delete(id: string): boolean;
 }
 
 export interface McpCallRecordRepository {

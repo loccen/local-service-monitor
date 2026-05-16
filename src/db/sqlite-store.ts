@@ -878,6 +878,13 @@ function createRepositoryBundle(database: DatabaseSync): RepositoryBundle {
         );
 
         return this.get(service.id) ?? service;
+      },
+      delete(id) {
+        const statement = database.prepare(
+          "DELETE FROM managed_services WHERE id = ?"
+        );
+        const result = statement.run(id);
+        return Number(result.changes ?? 0) > 0;
       }
     },
     mcpCallRecords: {
