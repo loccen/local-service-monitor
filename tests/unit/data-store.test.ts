@@ -199,6 +199,37 @@ describe("SQLite 数据层", () => {
     }
   });
 
+  it("会兼容没有 id 的旧环境检查 JSON", async () => {
+    const rootDir = await createTempRoot();
+    const paths = createRuntimePaths(rootDir);
+    const legacyChecks = [
+      {
+        dependencyName: "nmap",
+        available: true,
+        version: "Nmap version 7.95",
+        executablePath: "/opt/homebrew/bin/nmap",
+        installDecision: "accepted",
+        checkedAt: "2026-05-17T09:00:00.000Z"
+      }
+    ];
+
+    await mkdir(paths.installDir, { recursive: true });
+    await writeFile(
+      resolve(paths.installDir, "environment-checks.json"),
+      JSON.stringify({ checks: legacyChecks }, null, 2),
+      "utf8"
+    );
+
+    const checks = await loadEnvironmentChecks(rootDir);
+
+    expect(checks).toEqual([
+      {
+        id: "nmap",
+        ...legacyChecks[0]
+      }
+    ]);
+  });
+
   it("扫描刷新服务时会保留用户编辑名称和自定义图标", async () => {
     const rootDir = await createTempRoot();
     const store = openSqliteDataStore({ rootDir });

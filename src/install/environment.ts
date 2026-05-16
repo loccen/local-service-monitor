@@ -11,6 +11,35 @@ interface EnvironmentCheckReport {
   checks?: EnvironmentCheck[];
 }
 
+function normalizeEnvironmentCheck(
+  raw: Partial<EnvironmentCheck>
+): EnvironmentCheck | null {
+  const dependencyName = typeof raw.dependencyName === "string" ? raw.dependencyName : null;
+
+  if (!dependencyName) {
+    return null;
+  }
+
+  return {
+    id: typeof raw.id === "string" && raw.id.length > 0 ? raw.id : dependencyName,
+    dependencyName,
+    available: raw.available === true,
+    version: typeof raw.version === "string" ? raw.version : null,
+    executablePath:
+      typeof raw.executablePath === "string" ? raw.executablePath : null,
+    installDecision:
+      raw.installDecision === "accepted" ||
+      raw.installDecision === "declined" ||
+      raw.installDecision === "unknown"
+        ? raw.installDecision
+        : "unknown",
+    checkedAt:
+      typeof raw.checkedAt === "string" && raw.checkedAt.length > 0
+        ? raw.checkedAt
+        : new Date().toISOString()
+  };
+}
+
 async function readLegacyEnvironmentChecks(
   rootDir: string
 ): Promise<EnvironmentCheck[]> {
@@ -19,7 +48,9 @@ async function readLegacyEnvironmentChecks(
   try {
     const raw = await readFile(reportPath, "utf8");
     const report = JSON.parse(raw) as EnvironmentCheckReport;
-    return report.checks ?? [];
+    return (report.checks ?? [])
+      .map((check) => normalizeEnvironmentCheck(check))
+      .filter((check): check is EnvironmentCheck => check !== null);
   } catch {
     return [];
   }

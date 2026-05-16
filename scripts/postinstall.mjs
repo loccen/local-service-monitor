@@ -14,6 +14,7 @@ function detectNmap() {
 
   if (result.status !== 0) {
     return {
+      id: "nmap",
       dependencyName: "nmap",
       available: false,
       version: null,
@@ -26,6 +27,7 @@ function detectNmap() {
   const firstLine = result.stdout.split("\n").find(Boolean) ?? "";
 
   return {
+    id: "nmap",
     dependencyName: "nmap",
     available: true,
     version: firstLine,
@@ -68,4 +70,3 @@ main().catch((error) => {
   console.error("[local-service-monitor] 安装检测失败：", error);
   process.exitCode = 1;
 });
-

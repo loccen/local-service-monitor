@@ -28,6 +28,14 @@ interface RawHttpResponse {
   contentType: string | null;
 }
 
+function toUrlHost(address: string): string {
+  if (address.includes(":") && !address.startsWith("[") && !address.endsWith("]")) {
+    return `[${address}]`;
+  }
+
+  return address;
+}
+
 function isTlsLikelyPort(port: number): boolean {
   return port === 443 || port === 8443;
 }
@@ -226,9 +234,10 @@ export async function probeServiceEndpoint(
   let selectedProtocol: "http" | "https" | null = null;
   let selectedRoot: RawHttpResponse | null = null;
   let iconUrl: string | null = null;
+  const urlHost = toUrlHost(openPort.address);
 
   for (const protocol of protocols) {
-    const baseUrl = new URL(`${protocol}://${openPort.address}:${openPort.port}/`);
+    const baseUrl = new URL(`${protocol}://${urlHost}:${openPort.port}/`);
 
     try {
       const response = await fetchWithLocalRedirects(baseUrl, timeoutMs);
@@ -300,7 +309,7 @@ export async function probeServiceEndpoint(
     address: openPort.address,
     port: openPort.port,
     protocol: selectedProtocol,
-    url: `${selectedProtocol}://${openPort.address}:${openPort.port}`,
+    url: `${selectedProtocol}://${urlHost}:${openPort.port}`,
     statusCode: selectedRoot.statusCode,
     title: selectedRoot.title,
     serverHeader: selectedRoot.headers.server ?? null,
