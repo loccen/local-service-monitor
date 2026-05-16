@@ -1,19 +1,32 @@
-import { loadAppConfig } from "../core/config.js";
+import { openSqliteDataStore } from "../db/index.js";
+import { ensureAppConfig } from "../core/config.js";
 import type { RuntimeStatus } from "../core/contracts.js";
-import { loadEnvironmentChecks } from "./environment.js";
+import { ensureEnvironmentChecks } from "./environment.js";
 
 export async function buildRuntimeStatus(rootDir = process.cwd()): Promise<RuntimeStatus> {
-  const [config, environmentChecks] = await Promise.all([
-    loadAppConfig(rootDir),
-    loadEnvironmentChecks(rootDir)
-  ]);
+  const store = openSqliteDataStore({ rootDir });
 
-  return {
-    activeCidr: config.activeCidr,
-    backendPreference: config.scannerBackendPreference,
-    lastScanAt: null,
-    runningScan: null,
-    environmentChecks
-  };
+  try {
+    const [config, environmentChecks] = await Promise.all([
+      ensureAppConfig(rootDir, store),
+      ensureEnvironmentChecks(rootDir, store)
+    ]);
+    const latestFinishedRun = store.repositories.scanRuns.getLatestFinished();
+    const runningRun = store.repositories.scanRuns.getRunning();
+
+    return {
+      activeCidr: config.activeCidr,
+      backendPreference: config.scannerBackendPreference,
+      lastScanAt: latestFinishedRun?.finishedAt ?? latestFinishedRun?.startedAt ?? null,
+      runningScan: runningRun
+        ? {
+            mode: runningRun.mode,
+            phase: runningRun.currentPhase
+          }
+        : null,
+      environmentChecks
+    };
+  } finally {
+    store.close();
+  }
 }
-
