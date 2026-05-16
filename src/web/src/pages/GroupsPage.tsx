@@ -1,16 +1,19 @@
 import {
   CircleEllipsis,
-  LoaderCircle,
   FolderOpen,
+  LoaderCircle,
   Pencil,
   Power,
   RefreshCw
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ChangeEvent, useEffect, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import {
+  addServiceToGroup,
   listGroups,
   listManagedServices,
+  listServices,
+  removeServiceFromGroup,
   restartManagedService,
   startManagedService,
   stopManagedService,
@@ -44,19 +47,22 @@ export function GroupsPage() {
   const groupsResource = useApiResource(
     [],
     async (signal) => {
-      const [groupResponse, managedResponse] = await Promise.all([
+      const [groupResponse, managedResponse, serviceResponse] = await Promise.all([
         listGroups(signal),
-        listManagedServices(signal)
+        listManagedServices(signal),
+        listServices(signal)
       ]);
 
       return {
         groups: groupResponse.groups,
-        managedServices: managedResponse.managedServices
+        managedServices: managedResponse.managedServices,
+        services: serviceResponse.services
       };
     },
     { pollMs: 30_000 }
   );
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const [candidateServiceId, setCandidateServiceId] = useState("");
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
@@ -83,6 +89,25 @@ export function GroupsPage() {
   const selectedManagedService = selectedService
     ? findManagedServiceByServiceId(groupsResource.data?.managedServices ?? [], selectedService.id)
     : null;
+  const allServices = groupsResource.data?.services ?? [];
+  const candidateServices = activeGroup
+    ? allServices.filter(
+        (service) => !activeGroupServices.some((member) => member.id === service.id)
+      )
+    : [];
+
+  useEffect(() => {
+    if (candidateServices.length === 0) {
+      if (candidateServiceId !== "") {
+        setCandidateServiceId("");
+      }
+      return;
+    }
+
+    if (!candidateServiceId || !candidateServices.some((service) => service.id === candidateServiceId)) {
+      setCandidateServiceId(candidateServices[0]!.id);
+    }
+  }, [candidateServices, candidateServiceId]);
 
   function openUrl(url: string) {
     window.open(url, "_blank", "noopener,noreferrer");
@@ -178,6 +203,139 @@ export function GroupsPage() {
     }
   }
 
+  async function addMemberToActiveGroup() {
+    if (!activeGroup || !candidateServiceId) {
+      return;
+    }
+
+    setPendingAction("add-member");
+    setActionError(null);
+    setActionMessage(null);
+
+    try {
+      await addServiceToGroup(activeGroup.id, candidateServiceId);
+      setActionMessage("已把服务加入当前分组。");
+      groupsResource.refresh();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "添加分组成员失败，请稍后重试。");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function removeCurrentMember() {
+    if (!activeGroup || !selectedService) {
+      return;
+    }
+
+    if (!window.confirm("确认把当前服务移出这个分组吗？")) {
+      return;
+    }
+
+    setPendingAction("remove-member");
+    setActionError(null);
+    setActionMessage(null);
+
+    try {
+      await removeServiceFromGroup(activeGroup.id, selectedService.id);
+      setActionMessage("已把服务移出当前分组。");
+      groupsResource.refresh();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "移除分组成员失败，请稍后重试。");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function setAutoIcon() {
+    if (!selectedService) {
+      return;
+    }
+
+    const iconUrl = selectedService.iconUrl && /^https?:\/\//.test(selectedService.iconUrl)
+      ? selectedService.iconUrl
+      : null;
+
+    setPendingAction("icon-auto");
+    setActionError(null);
+    setActionMessage(null);
+
+    try {
+      await updateService(selectedService.id, {
+        iconSource: "auto",
+        iconUrl
+      });
+      setActionMessage("已切回自动 favicon。");
+      groupsResource.refresh();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "切换自动图标失败，请稍后重试。");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function setCustomIconUrl() {
+    if (!selectedService) {
+      return;
+    }
+
+    const nextUrl = window.prompt("请输入自定义图标 URL", selectedService.iconUrl ?? "")?.trim();
+    if (!nextUrl) {
+      return;
+    }
+
+    setPendingAction("icon-custom");
+    setActionError(null);
+    setActionMessage(null);
+
+    try {
+      await updateService(selectedService.id, {
+        iconSource: "custom",
+        iconUrl: nextUrl
+      });
+      setActionMessage("已更新自定义图标 URL。");
+      groupsResource.refresh();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "更新自定义图标失败，请稍后重试。");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function uploadCustomIcon(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!selectedService || !file) {
+      return;
+    }
+
+    setPendingAction("icon-upload");
+    setActionError(null);
+    setActionMessage(null);
+
+    try {
+      const dataUrl = await new Promise<string>((resolvePromise, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolvePromise(String(reader.result));
+        reader.onerror = () => reject(reader.error ?? new Error("读取图标文件失败。"));
+        reader.readAsDataURL(file);
+      });
+
+      await updateService(selectedService.id, {
+        iconSource: "custom",
+        iconUrl: dataUrl
+      });
+      setActionMessage("已上传自定义图标。");
+      groupsResource.refresh();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "上传图标失败，请稍后重试。");
+    } finally {
+      event.target.value = "";
+      setPendingAction(null);
+    }
+  }
+
+  const showAutoIcon = selectedService?.iconSource !== "custom";
+
   const canOperateManagedService = Boolean(selectedManagedService);
   const managedActionLabel = selectedManagedService?.status === "running" ? "重启" : "启动";
   const managedActionType = selectedManagedService?.status === "running" ? "restart" : "start";
@@ -250,6 +408,48 @@ export function GroupsPage() {
           ) : null}
           {actionMessage ? (
             <p className="section-hint">{actionMessage}</p>
+          ) : null}
+
+          {activeGroup ? (
+            <div className="inline-form-grid inline-form-grid--single">
+              <label className="field-shell field-shell--full">
+                <span>加入当前分组</span>
+                <div className="field-shell__control">
+                  <select
+                    onChange={(event) => setCandidateServiceId(event.target.value)}
+                    value={candidateServiceId}
+                  >
+                    {candidateServices.length === 0 ? (
+                      <option value="">没有可加入的服务</option>
+                    ) : (
+                      candidateServices.map((service) => (
+                        <option key={service.id} value={service.id}>
+                          {getServiceDisplayName(service)}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+              </label>
+              <div className="inline-form-actions inline-form-actions--compact field-shell--full">
+                <button
+                  className="button button--primary"
+                  disabled={candidateServices.length === 0 || pendingAction !== null}
+                  onClick={() => void addMemberToActiveGroup()}
+                  type="button"
+                >
+                  加入分组
+                </button>
+                <button
+                  className="button button--ghost"
+                  disabled={!selectedService || pendingAction !== null}
+                  onClick={() => void removeCurrentMember()}
+                  type="button"
+                >
+                  移出当前分组
+                </button>
+              </div>
+            </div>
           ) : null}
 
           <div className="table table--services" data-ui-id="groups-service-table">
@@ -375,16 +575,34 @@ export function GroupsPage() {
                 <div className="icon-mode-card">
                   <span>图标设置</span>
                   <label className="radio-row">
-                    <input checked readOnly type="radio" />
+                    <input checked={showAutoIcon} onChange={() => void setAutoIcon()} type="radio" />
                     <span>自动 favicon</span>
                   </label>
                   <label className="radio-row">
-                    <input readOnly type="radio" />
+                    <input checked={!showAutoIcon} onChange={() => void setCustomIconUrl()} type="radio" />
                     <span>自定义图标</span>
                     <span className="icon-mode-card__preview">
-                      <ServiceIcon kind={toServiceRow(selectedService).icon} />
+                      {selectedService.iconUrl ? (
+                        <img className="icon-preview-image" src={selectedService.iconUrl} alt="" />
+                      ) : (
+                        <ServiceIcon kind={toServiceRow(selectedService).icon} />
+                      )}
                     </span>
                   </label>
+                  <div className="inline-form-actions inline-form-actions--compact">
+                    <button
+                      className="button button--ghost"
+                      disabled={pendingAction !== null}
+                      onClick={() => void setCustomIconUrl()}
+                      type="button"
+                    >
+                      输入图标 URL
+                    </button>
+                    <label className="button button--ghost button--file">
+                      上传图标
+                      <input accept="image/*" onChange={(event) => void uploadCustomIcon(event)} type="file" />
+                    </label>
+                  </div>
                 </div>
               </div>
 
@@ -413,14 +631,51 @@ export function GroupsPage() {
               </div>
 
               <p className="section-hint">
-                当前分组和服务详情已接到真实 API。只有 `lsm-mcp` 管理的服务才支持这里的启动、重启和停止动作。
+                当前分组和服务详情已接到真实 API。只有 `lsm-mcp` 管理的服务才支持这里的启动、重启和停止动作；图标设置已支持自动 favicon、自定义 URL 和本地上传。
               </p>
             </>
           ) : (
-            <StateMessage
-              title="请选择一个分组成员"
-              description="左侧分组和中间服务表已经来自真实 API，选中服务后这里会展示详情。"
-            />
+            <>
+              <StateMessage
+                title="请选择一个分组成员"
+                description="左侧分组和中间服务表已经来自真实 API，选中服务后这里会展示详情。"
+              />
+              {activeGroup ? (
+                <div className="section-stack">
+                  <div className="inline-form-grid inline-form-grid--single">
+                    <label className="field-shell field-shell--full">
+                      <span>先为当前分组添加一个成员</span>
+                      <div className="field-shell__control">
+                        <select
+                          onChange={(event) => setCandidateServiceId(event.target.value)}
+                          value={candidateServiceId}
+                        >
+                          {candidateServices.length === 0 ? (
+                            <option value="">没有可加入的服务</option>
+                          ) : (
+                            candidateServices.map((service) => (
+                              <option key={service.id} value={service.id}>
+                                {getServiceDisplayName(service)}
+                              </option>
+                            ))
+                          )}
+                        </select>
+                      </div>
+                    </label>
+                    <div className="inline-form-actions inline-form-actions--compact field-shell--full">
+                      <button
+                        className="button button--primary"
+                        disabled={candidateServices.length === 0 || pendingAction !== null}
+                        onClick={() => void addMemberToActiveGroup()}
+                        type="button"
+                      >
+                        加入分组
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </>
           )}
         </SectionCard>
       </aside>

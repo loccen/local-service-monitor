@@ -2,10 +2,11 @@
 
 ## 已验证基线
 
-- `main` 当前已合入四块主线改动：
+- `main` 当前已合入五块主线改动：
   - REST 详情与写接口
   - 前端真实 API 接入
-  - `Groups` / `Agent Services` visual QA 与真实页面动作
+  - `Groups` / `Agent Services` visual QA
+  - `Groups` / `Agent Services` 真实页面动作
   - 扫描误判修复与安装打包验收链
 - 已实测通过：
   - `npm test`
@@ -17,26 +18,25 @@
 - 已实测通过：
   - `src/web/visual-qa/groups/visual-qa-report.json`
   - `src/web/visual-qa/agent-services/visual-qa-report.json`
-  - 分组页页面动作：服务改名、停止、重新启动
+  - 分组页页面动作：成员添加 / 移除、自定义图标 URL 设置
+  - Agent 服务页页面动作：登记表单、`release`
   - 受管服务改名会同步反映到 Agent 服务页，不再被下一次 refresh 覆盖回旧值
 
 ## 还没做完
 
-- Agent 服务页“注册服务”入口仍是占位。
-- `release` 动作已经接通，但还没有单独做 UI 级手工回归。
-- 分组成员增删与图标设置还没有完整页面交互。
-- favicon 仍只记录远程地址，没有本地缓存。
+- 本地图标上传当前还是 data URL 直存，没有 `IconAsset` + 本地文件落盘。
+- Agent 服务页还没有“未登记扫描服务手动纳入管理”的页面级链路。
 - `arp` / `dns-sd` 辅助发现、刷新模式和更细粒度取消仍未实现。
 - `postinstall` 仍是先写 JSON、运行时再导入 SQLite。
 
 ## 下一个 agent 先做什么
 
-- 先补 Agent 服务页“注册服务”入口，不要先跳去扫描链路。
+- 先补图标正式链路，不要先继续扩 UI 小交互。
 - 建议顺序：
-  - 在 `src/web/src/pages/AgentServicesPage.tsx` 补完整登记表单和提交链路。
-  - 对 `release` 单独补一次 UI 级手工回归。
-  - 再回到 `Groups` 页补成员增删和图标设置交互。
-- 只有当这些页面动作完成后，再转去 favicon 本地缓存和扫描深化。
+  - 让本地图标上传走 `IconAsset` + 本地文件落盘，而不是只写 `data:` URL
+  - 同时处理自动 favicon 的本地缓存与引用回填
+  - 然后再补“未登记扫描服务手动纳入管理”与 `claim existing service`
+- 这些完成后，再转去 `arp`、`dns-sd`、刷新模式和更细粒度取消。
 
 ## 先看哪些文件
 
@@ -45,8 +45,8 @@
 - `.agent-handoff/tasks/202605170415-phase1-followups/task.md`
 - `.agent-handoff/tasks/202605170415-phase1-followups/evidence/verification-summary.md`
 - `.agent-handoff/tasks/202605170415-phase1-followups/evidence/frontend-ui-qa-20260517.md`
+- `src/server/runtime.ts`
 - `src/web/src/data/api.ts`
-- `src/web/src/data/useApiResource.ts`
 - `src/web/src/pages/GroupsPage.tsx`
 - `src/web/src/pages/AgentServicesPage.tsx`
 - `src/web/ui-spec/groups.ui-spec.json`
@@ -54,6 +54,6 @@
 
 ## 风险
 
-- 当前 visual QA 已经通过，但这依赖 live 数据页专用的 `ui-spec` bbox 与绝对像素阈值，不要无说明地改回旧估算值。
+- 当前 visual QA 已经通过，但 `ui-spec` 的 bbox 与绝对像素阈值已经按 live 数据页重新校准，不要直接退回早期估算值。
 - `node:sqlite` 的 experimental warning 仍会出现，不要把它误判成新的失败。
-- 页面动作已经接上，但“注册服务”“图标设置”“成员增删”还没补完，不能把当前状态说成前端目标已经全部实现。
+- 页面交互已经明显前进，但“图标正式落盘”“手动纳入管理”“扫描深化”还没做，不能把整个 docs 目标说成已经完成。

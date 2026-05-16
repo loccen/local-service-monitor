@@ -2,7 +2,7 @@
 
 - Task ID: `202605170415-phase1-followups`
 - Created At: `2026-05-17T04:19:13+08:00`
-- Updated At: `2026-05-17T05:35:18+08:00`
+- Updated At: `2026-05-17T06:10:00+08:00`
 - Status: `handoff-ready`
 
 ## 目标
@@ -12,9 +12,9 @@
   - 把本轮真实完成项、剩余缺口和验证证据固定到仓库里，避免下个会话重新盘点。
 - 完成后的可见结果：
   - `Groups` / `Agent Services` 已有通过的 visual QA 报告。
-  - 分组页与 Agent 服务页已经有真实页面动作，不再只是展示层。
-  - 受管服务改名不再被 refresh 覆盖回旧值。
-  - 安装打包与扫描误判修复仍保持在主线。
+  - 分组页与 Agent 服务页已经具备真实页面动作，不再只是展示层。
+  - Agent 服务页已经有登记表单和 `release` 回归。
+  - 分组页已经具备成员增删与图标设置交互。
 
 ## 范围
 
@@ -25,8 +25,8 @@
   - npm 打包安装验收链和仓库内证据。
   - `image2code-skill` visual QA runner 在 `Groups` / `Agent Services` 上的真实报告。
 - 本轮仍未完成：
-  - Agent 服务页“注册服务”完整 UI。
-  - 分组成员增删与图标设置的完整页面交互。
+  - 图标正式落盘链路（`IconAsset` + 本地文件）。
+  - 未登记扫描服务手动纳入管理的页面级链路。
   - favicon 本地缓存、`arp` / `dns-sd` 辅助发现、刷新模式与更细粒度取消。
 
 ## 事实源
@@ -45,10 +45,10 @@
 
 - 决策：`Groups` / `Agent Services` 的视觉验收必须回到 `image2code-skill` runner，而不是只看浏览器截图主观判断。
 - 原因：仓库规则已经明确这两页的视觉或节点契约变更要同步 `ui-spec` 并保留 visual QA 产物。
-- 决策：对 live 数据页，保留参考图对比，但把 `ui-spec` 中过于理想化的 bbox 和绝对像素阈值修正到真实实现可验证的范围。
-- 原因：这两页的主要失败不是结构崩坏，而是早期 `ui-spec` 的估算范围和 live 数据内容差异过大。
-- 决策：受管服务镜像改名要同步写回 `managed_services.display_name`。
-- 原因：否则页面上的“服务改名”会在下一次 managed service refresh 时被覆盖回旧值。
+- 决策：Agent 服务页登记表单改为浮层，而不是继续放在主内容流里。
+- 原因：表单在主内容流中会压住表格和日志区，连提交按钮都容易被下方内容遮挡。
+- 决策：分组页图标设置这轮先把页面交互打通，但不伪装成 `IconAsset` 正式链路已经完成。
+- 原因：当前仍只是 `Service.iconUrl` / `iconSource` 级别，和真正的本地文件落盘不是一回事。
 
 ## 验收标准
 
@@ -79,31 +79,36 @@
     - 顶栏接入真实 runtime / scan 状态。
     - `Hosts`、`Groups`、`Agent Services` 改成真实 API 驱动。
     - `Groups` / `Agent Services` 已补 visual QA 报告并通过。
-    - 分组页已补分组改名、服务改名、managed service 启停动作。
-    - Agent 服务页已补 start / stop / restart / release 动作。
+    - 分组页已补：
+      - 分组改名
+      - 服务改名
+      - 成员添加 / 移除
+      - managed service 启停
+      - 自定义图标 URL / 本地图标上传入口
+    - Agent 服务页已补：
+      - 登记表单
+      - start / stop / restart / release
+      - MCP 调用记录与结构化返回预览
   - 运行时：
-    - 修复 `useApiResource` 自我 abort 导致页面一直停在 `loading`。
-    - 修复受管服务镜像改名会被 refresh 覆盖回旧值，并补 `tests/unit/runtime.test.ts`。
+    - 修复 `useApiResource` 自我 abort 导致页面一直停在 `loading`
+    - 修复受管服务镜像改名会被 refresh 覆盖回旧值，并补 `tests/unit/runtime.test.ts`
   - 扫描识别：
-    - 不再把本项目面板误判成 `spring-boot`。
-    - 不再把前端回退路由返回的 `/v2/` 误判成 `docker-registry`。
-    - 已补单测和半真实回归测试。
+    - 不再把本项目面板误判成 `spring-boot`
+    - 不再把前端回退路由返回的 `/v2/` 误判成 `docker-registry`
+    - 已补单测和半真实回归测试
   - 安装打包：
-    - 修复 tarball 缺少 `scripts/postinstall.mjs` 导致的全局安装失败。
-    - 新增 `verify-package-install` 自动验收脚本。
-    - 已实测 `npm pack`、隔离式全局安装、安装后的 `lsm doctor`、`lsm serve`、`lsm-mcp`。
+    - 修复 tarball 缺少 `scripts/postinstall.mjs` 导致的全局安装失败
+    - 新增 `verify-package-install` 自动验收脚本
+    - 已实测 `npm pack`、隔离式全局安装、安装后的 `lsm doctor`、`lsm serve`、`lsm-mcp`
 - 未完成：
-  - Agent 服务页“注册服务”入口仍是占位。
-  - `release` 动作还没有单独做 UI 级手工回归。
-  - 分组成员增删与图标设置还没有完整页面交互。
-  - favicon 仍只记录远程 URL，没有本地缓存。
-  - `arp` / `dns-sd` 辅助发现、刷新模式深化、更细粒度取消仍未做。
+  - 本地图标上传当前仍是 data URL 直存，没有走 `IconAsset` + 本地文件落盘链路
+  - Agent 服务页还没有“未登记扫描服务手动纳入管理”的页面级链路
+  - `arp` / `dns-sd` 辅助发现、刷新模式深化、更细粒度取消仍未做
 - 阻塞：
-  - 当前没有硬阻塞。
+  - 当前没有硬阻塞
 
 ## 下一步
 
-1. 先补 Agent 服务页“注册服务”入口和 `release` 的 UI 回归。
-2. 再补分组成员增删与图标设置的真实页面交互。
-3. 实现 favicon 本地缓存与引用回填。
-4. 最后继续 `arp`、`dns-sd`、刷新模式和更细粒度取消。
+1. 先把图标正式链路补成 `IconAsset` + 本地文件落盘，而不是继续停在 data URL
+2. 再补“未登记扫描服务手动纳入管理”与 `claim existing service` 的页面级链路
+3. 之后继续 `arp`、`dns-sd`、刷新模式和更细粒度取消

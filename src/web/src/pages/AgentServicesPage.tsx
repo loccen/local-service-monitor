@@ -5,13 +5,15 @@ import {
   Pause,
   Power,
   RefreshCw,
-  Search
+  Search,
+  X
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
   listManagedServices,
   listMcpCalls,
+  registerManagedService,
   releaseManagedService,
   restartManagedService,
   startManagedService,
@@ -65,6 +67,19 @@ export function AgentServicesPage() {
   const [selectedBucketId, setSelectedBucketId] = useState("all");
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
   const [logTab, setLogTab] = useState<"stdout" | "stderr">("stdout");
+  const [showRegisterForm, setShowRegisterForm] = useState(false);
+  const [registerForm, setRegisterForm] = useState({
+    serviceName: "",
+    displayName: "",
+    projectPath: "",
+    cwd: "",
+    command: "",
+    desiredPort: "",
+    url: "",
+    healthCheckUrl: "",
+    envText: "",
+    startAfterRegister: true
+  });
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
@@ -118,6 +133,45 @@ export function AgentServicesPage() {
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
+  function resetRegisterForm() {
+    setRegisterForm({
+      serviceName: "",
+      displayName: "",
+      projectPath: "",
+      cwd: "",
+      command: "",
+      desiredPort: "",
+      url: "",
+      healthCheckUrl: "",
+      envText: "",
+      startAfterRegister: true
+    });
+  }
+
+  function parseEnvText(value: string): Record<string, string> | undefined {
+    const env: Record<string, string> = {};
+
+    for (const line of value.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        continue;
+      }
+
+      const separatorIndex = trimmed.indexOf("=");
+      if (separatorIndex <= 0) {
+        continue;
+      }
+
+      const key = trimmed.slice(0, separatorIndex).trim();
+      const entryValue = trimmed.slice(separatorIndex + 1);
+      if (key) {
+        env[key] = entryValue;
+      }
+    }
+
+    return Object.keys(env).length > 0 ? env : undefined;
+  }
+
   async function runManagedAction(action: "start" | "restart" | "stop" | "release") {
     if (!selectedService) {
       return;
@@ -144,10 +198,74 @@ export function AgentServicesPage() {
             : await releaseManagedService(selectedService.id);
 
       setActionMessage(result.message);
+      if (action === "release") {
+        setSelectedServiceId(null);
+      }
       pageResource.refresh();
       runtime.resource.refresh();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "服务操作失败，请稍后重试。");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function submitRegisterForm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const serviceName = registerForm.serviceName.trim();
+    const projectPath = registerForm.projectPath.trim();
+    const command = registerForm.command.trim();
+
+    if (!serviceName || !projectPath || !command) {
+      setActionError("服务名称、项目目录和启动命令是必填项。");
+      return;
+    }
+
+    const desiredPortText = registerForm.desiredPort.trim();
+    const desiredPort = desiredPortText ? Number(desiredPortText) : null;
+    if (desiredPortText && (!Number.isInteger(desiredPort) || desiredPort === null || desiredPort <= 0)) {
+      setActionError("期望端口必须是正整数。");
+      return;
+    }
+
+    setPendingAction("register");
+    setActionError(null);
+    setActionMessage(null);
+
+    try {
+      const registered = await registerManagedService({
+        serviceName,
+        projectPath,
+        displayName: registerForm.displayName.trim() || null,
+        command,
+        cwd: registerForm.cwd.trim() || undefined,
+        desiredPort,
+        url: registerForm.url.trim() || null,
+        healthCheckUrl: registerForm.healthCheckUrl.trim() || null,
+        env: parseEnvText(registerForm.envText)
+      });
+
+      let finalMessage = registered.message;
+      let managedServiceId = registered.managedService?.id ?? null;
+
+      if (registerForm.startAfterRegister && managedServiceId) {
+        const started = await startManagedService(managedServiceId);
+        finalMessage = `${registered.message} ${started.message}`.trim();
+      }
+
+      if (managedServiceId) {
+        setSelectedServiceId(managedServiceId);
+      }
+      setActionMessage(finalMessage);
+      setShowRegisterForm(false);
+      resetRegisterForm();
+      setSelectedBucketId("all");
+      setSearchText("");
+      pageResource.refresh();
+      runtime.resource.refresh();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "登记服务失败，请稍后重试。");
     } finally {
       setPendingAction(null);
     }
@@ -222,9 +340,17 @@ export function AgentServicesPage() {
               <button className="button button--select" disabled type="button">
                 当前状态：{statusBuckets.find((bucket) => bucket.id === selectedBucketId)?.name ?? "全部"}
               </button>
-              <button className="button button--primary" disabled type="button">
+              <button
+                className="button button--primary"
+                onClick={() => {
+                  setShowRegisterForm((current) => !current);
+                  setActionError(null);
+                  setActionMessage(null);
+                }}
+                type="button"
+              >
                 <CirclePlus size={16} />
-                注册服务
+                {showRegisterForm ? "收起表单" : "注册服务"}
               </button>
               <button className="button button--ghost" onClick={pageResource.refresh} type="button">
                 <RefreshCw size={16} />
@@ -450,6 +576,148 @@ export function AgentServicesPage() {
           )}
         </SectionCard>
       </aside>
+
+      {showRegisterForm ? (
+        <div className="modal-backdrop" onClick={() => setShowRegisterForm(false)} role="presentation">
+          <section className="modal-card" onClick={(event) => event.stopPropagation()}>
+            <div className="modal-card__header">
+              <div>
+                <h3>登记受管服务</h3>
+                <p>先登记意图，再决定是否立即启动。</p>
+              </div>
+              <button
+                className="icon-action"
+                onClick={() => {
+                  setShowRegisterForm(false);
+                  resetRegisterForm();
+                }}
+                type="button"
+                aria-label="关闭登记表单"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <form className="inline-form-grid" onSubmit={(event) => void submitRegisterForm(event)}>
+              <label className="field-shell">
+                <span>服务名称</span>
+                <div className="field-shell__control">
+                  <input
+                    onChange={(event) => setRegisterForm((current) => ({ ...current, serviceName: event.target.value }))}
+                    placeholder="例如 frontend"
+                    value={registerForm.serviceName}
+                  />
+                </div>
+              </label>
+              <label className="field-shell">
+                <span>显示名称</span>
+                <div className="field-shell__control">
+                  <input
+                    onChange={(event) => setRegisterForm((current) => ({ ...current, displayName: event.target.value }))}
+                    placeholder="例如 商城前端"
+                    value={registerForm.displayName}
+                  />
+                </div>
+              </label>
+              <label className="field-shell">
+                <span>项目目录</span>
+                <div className="field-shell__control">
+                  <input
+                    onChange={(event) => setRegisterForm((current) => ({ ...current, projectPath: event.target.value }))}
+                    placeholder="/Users/loccen/code/project"
+                    value={registerForm.projectPath}
+                  />
+                </div>
+              </label>
+              <label className="field-shell">
+                <span>工作目录</span>
+                <div className="field-shell__control">
+                  <input
+                    onChange={(event) => setRegisterForm((current) => ({ ...current, cwd: event.target.value }))}
+                    placeholder="留空时使用项目目录"
+                    value={registerForm.cwd}
+                  />
+                </div>
+              </label>
+              <label className="field-shell field-shell--full">
+                <span>启动命令</span>
+                <div className="field-shell__control">
+                  <input
+                    onChange={(event) => setRegisterForm((current) => ({ ...current, command: event.target.value }))}
+                    placeholder="例如 pnpm dev -- --port 5173"
+                    value={registerForm.command}
+                  />
+                </div>
+              </label>
+              <label className="field-shell">
+                <span>期望端口</span>
+                <div className="field-shell__control">
+                  <input
+                    inputMode="numeric"
+                    onChange={(event) => setRegisterForm((current) => ({ ...current, desiredPort: event.target.value }))}
+                    placeholder="例如 5173"
+                    value={registerForm.desiredPort}
+                  />
+                </div>
+              </label>
+              <label className="field-shell">
+                <span>服务 URL</span>
+                <div className="field-shell__control">
+                  <input
+                    onChange={(event) => setRegisterForm((current) => ({ ...current, url: event.target.value }))}
+                    placeholder="例如 http://127.0.0.1:5173"
+                    value={registerForm.url}
+                  />
+                </div>
+              </label>
+              <label className="field-shell field-shell--full">
+                <span>健康检查 URL</span>
+                <div className="field-shell__control">
+                  <input
+                    onChange={(event) => setRegisterForm((current) => ({ ...current, healthCheckUrl: event.target.value }))}
+                    placeholder="例如 http://127.0.0.1:5173/health"
+                    value={registerForm.healthCheckUrl}
+                  />
+                </div>
+              </label>
+              <label className="field-shell field-shell--full">
+                <span>环境变量</span>
+                <div className="field-shell__control field-shell__control--textarea">
+                  <textarea
+                    onChange={(event) => setRegisterForm((current) => ({ ...current, envText: event.target.value }))}
+                    placeholder={"每行一个 KEY=VALUE，例如\nPORT=5173\nNODE_ENV=development"}
+                    value={registerForm.envText}
+                  />
+                </div>
+              </label>
+              <label className="checkbox-row field-shell--full">
+                <input
+                  checked={registerForm.startAfterRegister}
+                  onChange={(event) => setRegisterForm((current) => ({ ...current, startAfterRegister: event.target.checked }))}
+                  type="checkbox"
+                />
+                <span>登记后立即启动服务</span>
+              </label>
+              <div className="inline-form-actions field-shell--full">
+                <button className="button button--primary" disabled={pendingAction === "register"} type="submit">
+                  <CirclePlus size={16} />
+                  提交登记
+                </button>
+                <button
+                  className="button button--ghost"
+                  disabled={pendingAction === "register"}
+                  onClick={() => {
+                    setShowRegisterForm(false);
+                    resetRegisterForm();
+                  }}
+                  type="button"
+                >
+                  取消
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }

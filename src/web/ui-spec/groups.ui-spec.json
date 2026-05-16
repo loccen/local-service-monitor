@@ -70,9 +70,9 @@
         "parentId": "groups-page",
         "bbox": {
           "x": 707,
-          "y": 225,
+          "y": 406,
           "width": 759,
-          "height": 256,
+          "height": 280,
           "source": "image-1",
           "confidence": 0.8
         }

@@ -31,9 +31,9 @@
   },
   "pageDiff": {
     "compared": true,
-    "diffPixels": 157015,
+    "diffPixels": 166004,
     "totalPixels": 2146304,
-    "diffRatio": 0.07315599281369274,
+    "diffRatio": 0.07734412273377862,
     "diffFile": "/Users/loccen/Documents/local-service-monitor/src/web/visual-qa/groups/page-diff.png"
   }
 }
