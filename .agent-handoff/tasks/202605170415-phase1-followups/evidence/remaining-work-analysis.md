@@ -1,69 +1,39 @@
 # 剩余工作分析
 
-## 已实现的基线
+## 本轮已经推进到的状态
 
-- 数据层：`src/db/` 已有 SQLite schema、迁移、仓储和统一配置入口。
-- 扫描：`src/scanners/` 已有 `BuiltinScanner`、`NmapScanner`、HTTP/HTTPS 探测、`lsm scan`、结果写库。
-- MCP：`src/mcp/` 已有 `lsm-mcp` stdio JSON-RPC、受管服务管理、agent 规则检测与写入基础。
-- 聚合层：`src/server/` 与 `src/cli/` 已把首批 REST API 和 CLI 命令接到统一运行时。
-- 前端：`src/web/` 已有主机页、分组页、Agent 服务页静态页面，`src/web/ui-spec/` 有三页结构化规格，`src/web/visual-qa/hosts/` 有主机页视觉验收。
+- REST 聚合层：已补 `config`、`hosts/:address`、`services/:id` 编辑与打开、group CRUD/成员接口、managed service 详情/日志/操作接口、`agents/install-rules`。
+- 前端：`Hosts`、`Groups`、`Agent Services` 已从直接依赖 `mockData` 改成真实 API 驱动，并带有基础加载态、空态、失败态和降级提示。
+- 扫描识别：已修正本项目面板误判成 `spring-boot`，也修正了前端回退路由误判成 `docker-registry`。
+- 安装打包：已补 `verify-package-install`，并实测通过 `npm pack`、隔离式全局安装、安装后的 `lsm doctor`、`lsm serve`、`lsm-mcp` smoke。
 
 ## 还没做完的事
 
-### 1. REST 详情和写接口
-
-这是下一阶段最应该先做的一组，因为它直接决定前端能不能摆脱 mock 数据。
-
-- `GET /api/hosts/:address`
-- `PATCH /api/services/:id`
-- `POST /api/services/:id/open`
-- `POST /api/groups`
-- `PATCH /api/groups/:id`
-- `DELETE /api/groups/:id`
-- `POST /api/groups/:id/services`
-- `DELETE /api/groups/:id/services/:serviceId`
-- `GET /api/managed-services/:id`
-- `GET /api/managed-services/:id/logs`
-- `POST /api/managed-services`
-- `POST /api/managed-services/:id/start`
-- `POST /api/managed-services/:id/stop`
-- `POST /api/managed-services/:id/restart`
-- `POST /api/managed-services/:id/claim`
-- `POST /api/managed-services/:id/release`
-- `GET /api/config`
-- `PATCH /api/config`
-
-### 2. 前端真实数据接入
-
-当前三页主要读 `src/web/src/mockData.ts`。下一阶段应先把读接口接上，再补编辑动作。
-
-- 主机页：主机摘要、服务列表、主机详情改为真实 API。
-- 分组页：分组列表、组内服务、服务详情、分组编辑改为真实 API。
-- Agent 服务页：受管服务表、详情、日志摘要、MCP 调用记录改为真实 API。
-- 所有页面补加载态、空态、失败态。
-
-### 3. 视觉验收补齐
+### 1. 视觉验收
 
 - `Groups` 页面还没有 visual QA。
 - `Agent Services` 页面还没有 visual QA。
-- `Hosts` 页面当前 `passed=true`，但还用了部分 mask，后续可以继续缩小。
+- `Hosts` 页面现有 mask 还可以继续缩小。
 
-### 4. 扫描与识别精度
+### 2. 扫描链路深化
 
-- 现有 `serviceType` 规则会把本项目面板误判成 `spring-boot`。
-- 还没有 `arp`、`dns-sd`、favicon 文件落盘、刷新模式强化。
-- 扫描取消是阶段级，不是底层阻塞调用级。
+- 自动 favicon 仍然只记录远程地址，没有下载保存到本地、哈希去重、清理与回填逻辑。
+- 还没有 `arp`、`dns-sd` 辅助发现。
+- `refresh`、取消粒度和更细的进度反馈还可以继续增强。
 
-### 5. 安装与发布体验
+### 3. 更深的业务验收
 
-- `postinstall` 仍是“写 JSON，再由运行时导入 SQLite”，没有做到单一事实源。
-- 还没有跑 `npm pack`、`npm install -g <tgz>`、全局命令验证。
-- `docs/verification-plan.md` 中的本机安装、打包和更完整手工验收还没做。
+- 还没有围绕前端真实交互跑完整手工验收，例如服务编辑、分组编辑、受管服务启停/重启/解除管理在页面中的真实链路。
+- 还没有补 `Groups` / `Agent Services` 的视觉比对产物。
+
+### 4. 安装期事实源统一
+
+- `postinstall` 仍是先写 `.data/install/environment-checks.json`，运行时再导入 SQLite。
+- 如果要把安装期和运行时彻底统一，还需要把安装检测直接写入当前统一数据入口，或明确迁移策略。
 
 ## 推荐顺序
 
-1. REST 详情和写接口。
-2. 前端真实数据接入。
-3. `Groups` / `Agent Services` visual QA。
-4. 扫描识别精度与 favicon 落盘。
-5. 安装打包与完整手工验收。
+1. 跑 `Groups` / `Agent Services` visual QA，并根据真实 API 结果修正前端细节。
+2. 补一轮基于真实页面的手工链路验收，至少覆盖服务编辑、分组编辑、managed service 操作。
+3. 实现 favicon 本地缓存与引用回填。
+4. 再处理 `arp`、`dns-sd`、刷新模式和更细粒度取消。

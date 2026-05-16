@@ -2,44 +2,61 @@
 
 ## 已验证基线
 
-- `main` 当前是干净工作树，可直接继续开发。
-- 已实测通过：`npm test`、`npm run build`、`node dist/cli/bin/lsm.js doctor`。
-- 已实测通过：`lsm-mcp` 的 `initialize` / `tools/list` 握手。
-- 已实测通过：`lsm serve --host 127.0.0.1 --port 4310`，随后 `curl /api/runtime/status`、`/api/agents`、`/api/groups`、`/api/services` 有返回。
-- 已实测通过：`node dist/cli/bin/lsm.js scan --mode quick --target 127.0.0.1/32 --ports 4310`。
-- 主机页 visual QA 已存在：`src/web/visual-qa/hosts/visual-qa-report.json`，当前 `passed=true`。
+- `main` 当前已合入三批核心改动：
+  - REST 详情与写接口
+  - 前端真实 API 接入
+  - 扫描误判修复
+  - npm 打包安装验收链
+- 已实测通过：
+  - `npm test`
+  - `npm run typecheck`
+  - `npm run build`
+  - `node dist/cli/bin/lsm.js doctor`
+  - `lsm-mcp` 的 `initialize` / `tools/list`
+  - `npm run verify:package-install -- --report .agent-handoff/tasks/202605170415-phase1-followups/evidence/package-install-report.json`
+- 已实测通过：
+  - `lsm serve --host 127.0.0.1 --port 4311`
+  - `curl /api/config`
+  - `POST /api/groups`
+  - `GET /api/groups`
+- 已实测通过：
+  - `tests/integration/service-detection-regression.test.ts`
+  - 半真实 `createServerApp + probeServiceEndpoint`，本项目面板识别为 `unknown-web-service`
 
-## 未完成
+## 还没做完
 
-- REST 详情和写接口还不完整，前端暂时无法从 mock 切到真实 API。
-- `Groups` / `Agent Services` 还没有 visual QA，`Hosts` 页面现有 mask 还可以继续缩小。
-- 扫描识别还有误判，`serviceType` 会把当前面板识别成 `spring-boot`。
-- 安装发布链的基础 smoke 已补齐：`npm pack`、隔离式全局安装、`lsm doctor`、`lsm serve`、`lsm-mcp initialize/tools/list` 已有仓库内证据；更完整的业务手工验收仍未继续。
+- `Groups` / `Agent Services` 还没有 visual QA。
+- 还没有围绕前端真实交互跑完整手工业务验收。
+- favicon 仍只记录远程地址，没有本地缓存。
+- `arp` / `dns-sd` 辅助发现、刷新模式和更细粒度取消仍未实现。
+- `postinstall` 仍是先写 JSON、运行时再导入 SQLite。
 
-## 第一步该做什么
+## 下一个 agent 先做什么
 
-- 先补 REST 详情和写接口，不要先动前端 mock。
+- 先跑 `Groups` / `Agent Services` visual QA，不要先扩新功能。
 - 建议顺序：
-  - 在 `src/server/app.ts` 和 `src/server/runtime.ts` 补 `GET /api/hosts/:address`、`PATCH /api/services/:id`、group CRUD/成员写接口、`GET /api/managed-services/:id`、`GET /api/managed-services/:id/logs`。
-  - 补完后再把 `src/web/src/mockData.ts` 的主机页、分组页、Agent 服务页逐步替换成真实 API 读取。
-  - 只有当真实数据接入稳定后，再跑分组页和 Agent 服务页的 visual QA。
+  - 启动当前 `main` 的服务端与前端。
+  - 对两页做 visual QA，产物放进 `src/web/visual-qa/`。
+  - 结合真实 API 数据修正页面细节。
+  - 然后再补一轮服务编辑、分组编辑、managed service 操作的手工业务验收。
+- 如果 visual QA 或真实交互里暴露出新接口缺口，再回头补 API；当前文档里点名的核心接口已经在主线。
 
-## 先看哪些文件/命令
+## 先看哪些文件
 
 - `AGENTS.md`
 - `.agent-handoff/ACTIVE.md`
 - `.agent-handoff/tasks/202605170415-phase1-followups/task.md`
-- `.agent-handoff/tasks/202605170415-phase1-followups/evidence/remaining-work-analysis.md`
 - `.agent-handoff/tasks/202605170415-phase1-followups/evidence/verification-summary.md`
+- `.agent-handoff/tasks/202605170415-phase1-followups/evidence/merged-progress-verification-20260517.md`
+- `.agent-handoff/tasks/202605170415-phase1-followups/evidence/package-install-verification.md`
+- `.agent-handoff/tasks/202605170415-phase1-followups/evidence/service-detection-precision-20260517.md`
 - `src/server/app.ts`
 - `src/server/runtime.ts`
-- `src/cli/program.ts`
-- `src/web/src/mockData.ts`
-- `docs/api-cli-design.md`
-- `docs/verification-plan.md`
+- `src/web/src/data/`
+- `src/web/ui-spec/`
 
 ## 风险
 
-- 如果直接改前端而不先补 API，页面会继续卡在 mock 数据，后面还得回头重接一次。
+- 不要把“已接真实 API”误解成“页面链路已全部人工验过”；这两件事不是一回事。
 - `node:sqlite` 的 experimental warning 仍会出现，不要把它误判成新的失败。
-- 真实扫描已经可用，但识别规则还不够准，改 `serviceType` 时要用实际服务样本回归。
+- 当前半真实探测已经不再误判成 `spring-boot`，但 favicon 本地缓存还没做，图标相关事实源仍不完整。

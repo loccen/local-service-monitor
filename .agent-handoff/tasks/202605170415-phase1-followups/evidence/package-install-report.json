@@ -1,19 +1,19 @@
 {
-  "generatedAt": "2026-05-16T20:38:11.736Z",
+  "generatedAt": "2026-05-16T20:51:22.298Z",
   "tarball": {
     "filename": "local-service-monitor-0.1.0.tgz",
-    "size": 188334,
-    "unpackedSize": 753397,
+    "size": 199522,
+    "unpackedSize": 825602,
     "entryCount": 116
   },
   "install": {
-    "command": "npm install -g --prefix /var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-arRvkM/prefix /Users/loccen/Documents/local-service-monitor-wt-install/local-service-monitor-0.1.0.tgz",
-    "stdout": "added 77 packages in 885ms",
+    "command": "npm install -g --prefix /var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-hZu8Z6/prefix /Users/loccen/Documents/local-service-monitor/local-service-monitor-0.1.0.tgz",
+    "stdout": "added 77 packages in 4s",
     "stderr": ""
   },
   "doctor": {
     "command": "lsm doctor",
-    "rootDir": "/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-arRvkM/run-root",
+    "rootDir": "/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-hZu8Z6/run-root",
     "result": {
       "activeCidr": "127.0.0.1/32",
       "backendPreference": "auto",
@@ -25,9 +25,9 @@
           "dependencyName": "dataDir",
           "available": true,
           "version": null,
-          "executablePath": "/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-arRvkM/run-root/.data",
+          "executablePath": "/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-hZu8Z6/run-root/.data",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-16T20:38:11.098Z"
+          "checkedAt": "2026-05-16T20:51:21.175Z"
         },
         {
           "id": "nmap",
@@ -36,7 +36,7 @@
           "version": "Nmap version 7.99 ( https://nmap.org )",
           "executablePath": "/opt/homebrew/bin/nmap",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-16T20:38:11.098Z"
+          "checkedAt": "2026-05-16T20:51:21.175Z"
         },
         {
           "id": "node",
@@ -45,7 +45,7 @@
           "version": "v22.14.0",
           "executablePath": "/Users/loccen/.nvm/versions/node/v22.14.0/bin/node",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-16T20:38:11.098Z"
+          "checkedAt": "2026-05-16T20:51:21.175Z"
         },
         {
           "id": "npm",
@@ -54,13 +54,13 @@
           "version": "10.9.2",
           "executablePath": "npm",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-16T20:38:11.098Z"
+          "checkedAt": "2026-05-16T20:51:21.175Z"
         }
       ]
     }
   },
   "serve": {
-    "command": "lsm serve --host 127.0.0.1 --port 60121",
+    "command": "lsm serve --host 127.0.0.1 --port 62466",
     "runtimeStatus": {
       "activeCidr": "127.0.0.1/32",
       "backendPreference": "auto",
@@ -72,9 +72,9 @@
           "dependencyName": "dataDir",
           "available": true,
           "version": null,
-          "executablePath": "/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-arRvkM/run-root/.data",
+          "executablePath": "/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-hZu8Z6/run-root/.data",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-16T20:38:11.447Z"
+          "checkedAt": "2026-05-16T20:51:21.621Z"
         },
         {
           "id": "nmap",
@@ -83,7 +83,7 @@
           "version": "Nmap version 7.99 ( https://nmap.org )",
           "executablePath": "/opt/homebrew/bin/nmap",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-16T20:38:11.447Z"
+          "checkedAt": "2026-05-16T20:51:21.621Z"
         },
         {
           "id": "node",
@@ -92,7 +92,7 @@
           "version": "v22.14.0",
           "executablePath": "/Users/loccen/.nvm/versions/node/v22.14.0/bin/node",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-16T20:38:11.447Z"
+          "checkedAt": "2026-05-16T20:51:21.621Z"
         },
         {
           "id": "npm",
@@ -101,7 +101,7 @@
           "version": "10.9.2",
           "executablePath": "npm",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-16T20:38:11.447Z"
+          "checkedAt": "2026-05-16T20:51:21.621Z"
         }
       ]
     },
@@ -109,7 +109,7 @@
     "groupsResponse": {
       "groups": []
     },
-    "stderr": "(node:45899) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    "stderr": "(node:64796) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
   },
   "mcp": {
     "command": "lsm-mcp",
@@ -128,6 +128,6 @@
       }
     },
     "toolsCount": 11,
-    "stderr": "(node:45954) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    "stderr": "(node:64846) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
   }
 }

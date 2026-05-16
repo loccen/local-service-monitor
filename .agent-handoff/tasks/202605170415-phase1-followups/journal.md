@@ -27,3 +27,32 @@
   - 已通过 `npm run verify:package-install` 完成 `npm pack`、隔离式全局安装、`lsm doctor`、`lsm serve`、`lsm-mcp initialize/tools/list`
   - 证据已写入 `evidence/package-install-verification.md` 和 `evidence/package-install-report.json`
 - 遗留：更完整的手工业务验收仍未做，本轮只覆盖安装与基础运行链路
+
+## 2026-05-17T04:44:00+08:00 REST 聚合层补齐
+
+- 动作：补齐 `config`、`hosts/:address`、`services/:id` 编辑与打开、group CRUD/成员接口、managed service 详情/日志/操作接口，以及 `agents/install-rules` REST 路由
+- 结果：
+  - `src/server/app.ts` 和 `src/server/runtime.ts` 已接上完整写接口与详情接口
+  - `tests/integration/server-api.test.ts`、`tests/unit/cli-program.test.ts` 已同步补齐
+  - 主线已通过 `npm test`、`npm run typecheck`、`npm run build`、`node dist/cli/bin/lsm.js doctor`、`lsm-mcp initialize/tools/list`
+- 遗留：还需要把这些接口继续带入视觉验收和更深的手工业务链路
+
+## 2026-05-17T04:47:00+08:00 扫描误判修复
+
+- 动作：收紧 `spring-boot` 和 `docker-registry` 识别条件，并补半真实回归测试
+- 结果：
+  - 本项目面板不再误判成 `spring-boot`
+  - 前端回退路由返回 `/v2/` 时不再误判成 `docker-registry`
+  - 已新增 `tests/integration/service-detection-regression.test.ts`
+  - 证据已写入 `evidence/service-detection-precision-20260517.md`
+- 遗留：favicon 仍只记录远程 URL，没有本地缓存
+
+## 2026-05-17T04:49:00+08:00 前端真实 API 接入
+
+- 动作：把 `Hosts`、`Groups`、`Agent Services` 从直接读取 `mockData` 改成真实 API 驱动，并补基础状态处理
+- 结果：
+  - 新增 `src/web/src/data/` 数据层、轮询与映射层
+  - 顶栏和三页都已接入真实 runtime / REST 数据
+  - 已同步更新三页 `ui-spec`
+  - 合并态已通过 `npm run typecheck`、`npm run build`、`npm test`
+- 遗留：还没有补 `Groups` / `Agent Services` 的 visual QA

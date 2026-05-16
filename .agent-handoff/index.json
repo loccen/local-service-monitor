@@ -1,16 +1,16 @@
 {
   "protocol_version": 1,
   "skill_revision": "1.0.1",
-  "generated_at": "2026-05-17T04:39:02+08:00",
+  "generated_at": "2026-05-17T04:54:32+08:00",
   "active_tasks": [
     {
       "task_id": "202605170415-phase1-followups",
       "title": "首版实现后的补齐与验收计划",
       "status": "handoff-ready",
-      "updated_at": "2026-05-17T04:21:52+08:00",
-      "next_step": "先补 REST 详情和写接口，最小目标是 hosts 详情、services/group 写接口、managed-service 详情与日志接口；随后再把前端从 mock 数据切到真实 API。",
-      "manifest_path": "/Users/loccen/Documents/local-service-monitor-wt-install/.agent-handoff/tasks/202605170415-phase1-followups/manifest.json",
-      "task_path": "/Users/loccen/Documents/local-service-monitor-wt-install/.agent-handoff/tasks/202605170415-phase1-followups",
+      "updated_at": "2026-05-17T04:51:55+08:00",
+      "next_step": "先跑 Groups / Agent Services 的 visual QA，并结合真实 API 结果修正页面细节；随后补服务编辑、分组编辑和 managed service 操作的手工业务验收。",
+      "manifest_path": "/Users/loccen/Documents/local-service-monitor/.agent-handoff/tasks/202605170415-phase1-followups/manifest.json",
+      "task_path": "/Users/loccen/Documents/local-service-monitor/.agent-handoff/tasks/202605170415-phase1-followups",
       "bucket": "tasks"
     }
   ],
