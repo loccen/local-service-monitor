@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import type { Server as HttpServer } from "node:http";
 import { createConsoleLogger } from "../core/logger.js";
 import { createServerApp } from "./app.js";
 
@@ -10,10 +11,10 @@ export interface StartServerOptions {
   rootDir?: string;
 }
 
-export async function startServer(options: StartServerOptions) {
+export async function startServer(options: StartServerOptions): Promise<HttpServer> {
   const app = createServerApp(options.rootDir ?? process.cwd());
 
-  await new Promise<void>((resolve, reject) => {
+  return await new Promise<HttpServer>((resolve, reject) => {
     const server = createServer(app);
 
     server.once("error", reject);
@@ -22,8 +23,7 @@ export async function startServer(options: StartServerOptions) {
         host: options.host,
         port: options.port
       });
-      resolve();
+      resolve(server);
     });
   });
 }
-

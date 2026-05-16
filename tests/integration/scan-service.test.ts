@@ -171,4 +171,41 @@ describe("扫描写库集成", () => {
       });
     }
   });
+
+  it("在开始前收到取消信号时会把任务标记为 cancelled", async () => {
+    const rootDir = await createTempRoot();
+    const store = openSqliteDataStore({ rootDir });
+    const controller = new AbortController();
+    controller.abort("2026-05-17T10:00:05.000Z");
+
+    try {
+      await expect(
+        runScan({
+          store,
+          rootDir,
+          scanRunId: "scan-cancelled",
+          mode: "quick",
+          scannerPreference: "builtin",
+          targetCidrs: ["127.0.0.1/32"],
+          ports: [3000],
+          abortSignal: controller.signal,
+          commandRunner: {
+            async run(command) {
+              throw new Error(`unexpected command: ${command}`);
+            }
+          }
+        })
+      ).rejects.toMatchObject({
+        code: "SCAN_CANCELLED"
+      });
+
+      expect(store.repositories.scanRuns.get("scan-cancelled")).toMatchObject({
+        id: "scan-cancelled",
+        status: "cancelled",
+        cancelRequestedAt: "2026-05-17T10:00:05.000Z"
+      });
+    } finally {
+      store.close();
+    }
+  });
 });
