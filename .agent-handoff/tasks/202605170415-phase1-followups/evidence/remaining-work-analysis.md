@@ -75,7 +75,6 @@
 - `dns-sd` 当前已经扩到 `_http-alt._tcp` 和 `_services._dns-sd._udp` 枚举，但完全不带 `http/web` 语义的自定义面板类型仍不会自动纳入
 - `export --format csv` 当前只做服务维度导出；如果 docs 后续坚持 hosts 维度 CSV，还需要再扩
 - `full` 扫描面板侧当前只有进入队列 / 待执行截图，仍缺完成态留档
-- `uiRefreshIntervalSeconds` 这轮只做了代码接通和构建验证，没有单独做浏览器侧轮询节奏测量
 
 ## 推荐顺序
 

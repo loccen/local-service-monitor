@@ -48,6 +48,7 @@
 - 扫描页不再读取 `mockData`，改成通过 `GET /api/scans` 拉当前任务、队列和最近任务
   - 扫描页新增“发起刷新扫描”和“取消排队”入口
 - 设置页已补 `/settings` 路由，复用 `GET /api/config`、`PATCH /api/config`、`GET /api/runtime/status`
+- 已额外验证 `uiRefreshIntervalSeconds=1` 时，`/hosts` 页面会在不手动刷新的情况下自动显示新的服务名称
 
 ## 执行命令
 
@@ -106,6 +107,8 @@ node --input-type=module ...Playwright agent-services 登记后自动启动再 r
 - 设置页基线：
   - `src/web/ui-spec/settings.ui-spec.json`
   - `docs/assets/settings-page-baseline-2k.normalization.json`
+- 轮询现场：
+  - `src/web/visual-qa/hosts/manual-flow-ui-refresh-interval.png`
 - 分组页手工链路：
   - 通过页面把 `127.0.0.1:4310:http` 加入当前分组
   - 再通过页面把它移出当前分组

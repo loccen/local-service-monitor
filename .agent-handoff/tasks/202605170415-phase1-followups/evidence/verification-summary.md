@@ -70,7 +70,7 @@
   - 结果：Agent 服务页“自动轮询”按钮已从禁用占位改成可切换的纯前端暂停状态。
 - 设置页真实链路
   - 结果：通过，顶栏“配置”按钮可进入 `/settings`，页面可展示并保存当前扫描配置与 `nmap` 检测状态。
-  - 说明：代码层已把 `uiRefreshIntervalSeconds` 接到页面轮询，已通过 `typecheck` / `build`，但这轮没有单独做浏览器侧轮询节奏测时。
+  - 说明：`uiRefreshIntervalSeconds` 已有浏览器侧现场证据，设置成 `1` 秒后页面会自动吃到轮询结果变更。
 
 ## 扫描识别与发现
 
@@ -107,6 +107,8 @@
   - 结果：已记录 `full` 扫描任务在面板中进入队列 / 待执行状态；完成态截图仍缺。
 - `src/web/visual-qa/settings/visual-qa-report.json`
   - 结果：`passed=true`。
+- `src/web/visual-qa/hosts/manual-flow-ui-refresh-interval.png`
+  - 结果：已记录 `uiRefreshIntervalSeconds=1` 时，页面在不手动刷新的情况下自动显示新服务名。
 
 ## 已知限制
 

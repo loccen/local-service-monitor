@@ -40,6 +40,7 @@
   - 遗留 `pending` 扫描会被后台调度清成 `cancelled`
   - `uiRefreshIntervalSeconds` 已接入前端轮询
   - 交互 TTY 下检测不到 `nmap` 时，会提示是否安装；用户拒绝后写入 `installDecision=declined`
+  - `uiRefreshIntervalSeconds=1` 时，浏览器侧页面会自动吃到轮询结果变更
 - mDNS / ARP / 指纹识别增强已经有测试与现场证据：
   - `_http-alt._tcp`
   - `_services._dns-sd._udp` 枚举筛选
@@ -84,7 +85,6 @@
 
 ## 当前仍属弱证据的项
 
-- `uiRefreshIntervalSeconds` 已代码接通并构建通过，但还没有专门的浏览器侧节奏测量证据。
 - `full` 扫描已有真实 CLI 证据，但“面板中看到进度与完成状态”的浏览器侧现场证据还没有单独留档。
 - 本轮已补 `full` 扫描任务在面板进入队列的现场截图，但仍没有同一任务的完成态截图。
 - “服务下线后仍显示最近在线时间”还缺单独现场证据。
