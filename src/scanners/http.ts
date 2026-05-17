@@ -318,6 +318,7 @@ export async function probeServiceEndpoint(
     evidence: buildEvidence(rootObservation, fingerprint, pathSummaries),
     iconUrl,
     source: openPort.source,
+    sources: openPort.sources ?? [openPort.source],
     bindAddress: openPort.bindAddress ?? null,
     processId: openPort.processId ?? null,
     processName: openPort.processName ?? null,
