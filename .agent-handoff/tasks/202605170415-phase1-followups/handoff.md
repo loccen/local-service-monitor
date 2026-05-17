@@ -7,7 +7,7 @@
   - 前端真实 API 接入
   - `Groups` / `Agent Services` visual QA
   - `Groups` / `Agent Services` 真实页面动作
-  - 图标正式 `IconAsset` 链路、扫描误判修复与安装打包验收链
+  - 图标正式 `IconAsset` 链路、`arp` 辅助发现、扫描误判修复与安装打包验收链
 - 已实测通过：
   - `npm test`
   - `npm run typecheck`
@@ -25,7 +25,7 @@
 ## 还没做完
 
 - 旧图标清理、去重策略、历史 remote icon 迁入还没做。
-- `arp` / `dns-sd` 辅助发现、刷新模式和更细粒度取消仍未实现。
+- `dns-sd` 辅助发现、刷新模式和更细粒度取消仍未实现。
 - `postinstall` 仍是先写 JSON、运行时再导入 SQLite。
 
 ## 下一个 agent 先做什么
@@ -34,7 +34,7 @@
 - 建议顺序：
   - 处理 `icon_assets` 的历史 remote icon 迁入
   - 明确旧图标清理与哈希去重策略
-  - 再回到 `arp`、`dns-sd`、刷新模式和更细粒度取消
+  - 然后再补 `dns-sd` 辅助发现、刷新模式和更细粒度取消
 - 最后才处理安装期和 SQLite 的统一事实源。
 
 ## 先看哪些文件
@@ -45,12 +45,11 @@
 - `.agent-handoff/tasks/202605170415-phase1-followups/evidence/verification-summary.md`
 - `.agent-handoff/tasks/202605170415-phase1-followups/evidence/frontend-ui-qa-20260517.md`
 - `src/core/icon-assets.ts`
+- `src/scanners/network.ts`
 - `src/scanners/scan-service.ts`
+- `src/install/index.ts`
 - `src/server/runtime.ts`
 - `src/server/app.ts`
-- `src/web/src/data/api.ts`
-- `src/web/src/pages/GroupsPage.tsx`
-- `src/web/src/pages/AgentServicesPage.tsx`
 
 ## 风险
 

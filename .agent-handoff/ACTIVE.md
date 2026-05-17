@@ -1,12 +1,12 @@
 # Agent Handoff Active Tasks
 
-- Generated At: 2026-05-17T07:42:04+08:00
+- Generated At: 2026-05-17T08:03:03+08:00
 - Protocol Version: v1
 - Skill Revision: 1.0.1
 
 ## 当前活跃任务
 
-- `202605170415-phase1-followups` | `handoff-ready` | 首版实现后的补齐与验收计划 | 更新于 `2026-05-17T07:35:00+08:00` | 下一步：先补图标资产治理：清理 / 去重 / 历史 remote icon 迁入，再回到 arp、dns-sd、刷新模式和更细粒度取消。
+- `202605170415-phase1-followups` | `handoff-ready` | 首版实现后的补齐与验收计划 | 更新于 `2026-05-17T08:00:00+08:00` | 下一步：先补图标资产治理：清理 / 去重 / 历史 remote icon 迁入，再补 dns-sd 辅助发现、刷新模式和更细粒度取消。
   - 主事实：`/Users/loccen/Documents/local-service-monitor/.agent-handoff/tasks/202605170415-phase1-followups/task.md`
   - 交接包：`/Users/loccen/Documents/local-service-monitor/.agent-handoff/tasks/202605170415-phase1-followups/handoff.md`
 

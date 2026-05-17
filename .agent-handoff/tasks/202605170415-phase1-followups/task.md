@@ -2,7 +2,7 @@
 
 - Task ID: `202605170415-phase1-followups`
 - Created At: `2026-05-17T04:19:13+08:00`
-- Updated At: `2026-05-17T07:35:00+08:00`
+- Updated At: `2026-05-17T08:00:00+08:00`
 - Status: `handoff-ready`
 
 ## 目标
@@ -15,20 +15,21 @@
   - 分组页与 Agent 服务页已经具备真实页面动作，不再只是展示层。
   - 图标已经进入正式 `IconAsset` + 本地内容路由链路。
   - Agent 服务页已经有 `claim existing service` 与“登记后自动启动再 release”页面级链路。
+  - 主机发现已补 `arp -a` 辅助来源。
 
 ## 范围
 
 - 本轮已包含：
   - `src/server/` / `src/db/` 里的 REST 聚合层补齐。
   - `src/web/` 里的真实数据接入、基础加载/空/失败态、分组页 / Agent 服务页动作接线。
-  - `src/scanners/` 的误判修复与回归测试。
+  - `src/scanners/` 的误判修复、`arp` 辅助发现与回归测试。
   - npm 打包安装验收链和仓库内证据。
   - `image2code-skill` visual QA runner 在 `Groups` / `Agent Services` 上的真实报告。
   - `IconAsset` 本地文件保存、内容路由、自定义上传和自动 favicon 回填。
   - `claim existing service` 页面链路与组合回归。
 - 本轮仍未完成：
   - 图标资产清理 / 去重 / 历史 remote icon 迁入。
-  - `arp` / `dns-sd` 辅助发现、刷新模式与更细粒度取消。
+  - `dns-sd` 辅助发现、刷新模式与更细粒度取消。
   - 安装期事实源统一。
 
 ## 事实源
@@ -49,8 +50,8 @@
 - 原因：数据模型和扫描设计都要求自动 / 自定义图标进入本地数据目录，且可被后续缓存、去重和回填。
 - 决策：`claim existing service` 要求先登记不占端口的受管记录，再执行 claim。
 - 原因：如果先带端口做“登记服务意图”，会被端口冲突前置挡住，根本进不到 claim。
-- 决策：`Groups` / `Agent Services` 的视觉验收继续使用 `image2code-skill` runner，不回到主观截图判断。
-- 原因：项目规则明确要求节点契约、`ui-spec` 与 visual QA 产物一起维护。
+- 决策：主机发现先补 `arp -a`，`dns-sd` 后置。
+- 原因：`arp` 成本更低、与现有主机记录模型更贴合，也更容易先形成可验证增量。
 
 ## 验收标准
 
@@ -98,21 +99,22 @@
     - 自定义上传进入 `IconAsset` + 本地文件
     - 自动 favicon 回填到 `/api/icon-assets/<id>/content`
     - 扫描新写入的服务图标也会尝试本地缓存
+    - `buildRuntimeStatus` / 顶栏状态读取已能顺带触发图标 reconcile
   - 运行时：
     - 修复 `useApiResource` 自我 abort 导致页面一直停在 `loading`
     - 修复受管服务镜像改名会被 refresh 覆盖回旧值，并补 `tests/unit/runtime.test.ts`
     - 修复 `claimExistingService` 只给端口时对 `::1` / 本机现有进程的定位问题
-  - 扫描识别：
+  - 扫描识别与发现：
     - 不再把本项目面板误判成 `spring-boot`
     - 不再把前端回退路由返回的 `/v2/` 误判成 `docker-registry`
-    - 已补单测和半真实回归测试
+    - 已补 `arp -a` 解析与主机来源合并
   - 安装打包：
     - 修复 tarball 缺少 `scripts/postinstall.mjs` 导致的全局安装失败
     - 新增 `verify-package-install` 自动验收脚本
     - 已实测 `npm pack`、隔离式全局安装、安装后的 `lsm doctor`、`lsm serve`、`lsm-mcp`
 - 未完成：
   - 旧图标清理、去重策略、历史 remote icon 迁入
-  - `arp` / `dns-sd` 辅助发现、刷新模式深化、更细粒度取消
+  - `dns-sd` 辅助发现、刷新模式深化、更细粒度取消
   - `postinstall` 与 SQLite 的统一事实源
 - 阻塞：
   - 当前没有硬阻塞
@@ -120,5 +122,5 @@
 ## 下一步
 
 1. 先补图标资产治理：清理 / 去重 / 历史 remote icon 迁入
-2. 再继续 `arp`、`dns-sd`、刷新模式和更细粒度取消
+2. 再补 `dns-sd` 辅助发现、刷新模式和更细粒度取消
 3. 最后回到安装期事实源统一

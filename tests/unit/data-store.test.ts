@@ -314,4 +314,107 @@ describe("SQLite 数据层", () => {
       phase: "scan-ports"
     });
   });
+
+  it("buildRuntimeStatus 会顺带迁移历史 remote/data 图标", async () => {
+    const rootDir = await createTempRoot();
+    const paths = createRuntimePaths(rootDir);
+    const { createServer } = await import("node:http");
+    const httpServer = createServer((_request, response) => {
+      response.writeHead(200, {
+        "content-type": "image/png"
+      });
+      response.end("icon");
+    });
+
+    await new Promise<void>((resolvePromise) => {
+      httpServer.listen(0, "127.0.0.1", () => resolvePromise());
+    });
+
+    const address = httpServer.address();
+    if (!address || typeof address === "string") {
+      throw new Error("无法获取图标测试服务端口");
+    }
+
+    const remoteIconUrl = `http://127.0.0.1:${address.port}/favicon.ico`;
+    const store = openSqliteDataStore({ rootDir });
+
+    try {
+      await ensureAppConfig(rootDir, store);
+      store.repositories.hosts.upsertDiscoveredHost(createHost());
+      store.repositories.services.upsertDiscoveredService(
+        createService({
+          id: "service-auto",
+          port: address.port,
+          url: `http://127.0.0.1:${address.port}`,
+          iconUrl: remoteIconUrl,
+          iconSource: "auto"
+        })
+      );
+      store.repositories.services.upsertDiscoveredService(
+        createService({
+          id: "service-custom",
+          port: 4302,
+          url: "http://127.0.0.1:4302",
+          iconUrl: "data:image/png;base64,aWNvbg==",
+          iconSource: "custom"
+        })
+      );
+    } finally {
+      store.close();
+    }
+
+    try {
+      await buildRuntimeStatus(rootDir);
+    } finally {
+      await new Promise<void>((resolvePromise, reject) => {
+        httpServer.close((error) => (error ? reject(error) : resolvePromise()));
+      });
+    }
+
+    const verifiedStore = openSqliteDataStore({ rootDir });
+
+    try {
+      expect(verifiedStore.repositories.services.get("service-auto")?.iconUrl).toMatch(/^\/api\/icon-assets\/.+\/content$/);
+      expect(verifiedStore.repositories.services.get("service-custom")?.iconUrl).toMatch(/^\/api\/icon-assets\/.+\/content$/);
+      expect(verifiedStore.repositories.iconAssets.listByService("service-auto")).toHaveLength(1);
+      expect(verifiedStore.repositories.iconAssets.listByService("service-custom")).toHaveLength(1);
+      await access(paths.iconsDir);
+    } finally {
+      verifiedStore.close();
+    }
+  });
+
+  it("buildRuntimeStatus 遇到不可访问的历史 remote icon 时不会整体失败", async () => {
+    const rootDir = await createTempRoot();
+    const store = openSqliteDataStore({ rootDir });
+
+    try {
+      await ensureAppConfig(rootDir, store);
+      store.repositories.hosts.upsertDiscoveredHost(createHost());
+      store.repositories.services.upsertDiscoveredService(
+        createService({
+          id: "service-unreachable-icon",
+          port: 4310,
+          url: "http://127.0.0.1:4310",
+          iconUrl: "http://127.0.0.1:4310/favicon.ico",
+          iconSource: "auto"
+        })
+      );
+    } finally {
+      store.close();
+    }
+
+    await expect(buildRuntimeStatus(rootDir)).resolves.toMatchObject({
+      activeCidr: expect.any(String),
+      environmentChecks: expect.any(Array)
+    });
+
+    const verifiedStore = openSqliteDataStore({ rootDir });
+
+    try {
+      expect(verifiedStore.repositories.services.get("service-unreachable-icon")?.iconUrl).toBe("http://127.0.0.1:4310/favicon.ico");
+    } finally {
+      verifiedStore.close();
+    }
+  });
 });

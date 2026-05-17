@@ -102,6 +102,14 @@ describe("扫描写库集成", () => {
           };
         }
 
+        if (command === "arp") {
+          return {
+            stdout: `? (127.0.0.1) at aa:bb:cc:dd:ee:ff on lo0 ifscope [ethernet]\n`,
+            stderr: "",
+            exitCode: 0
+          };
+        }
+
         throw new Error(`mock command unavailable: ${command}`);
       }
     };
@@ -136,6 +144,8 @@ describe("扫描写库集成", () => {
       expect(first.services[0]?.iconUrl).toMatch(/^\/api\/icon-assets\/.+\/content$/);
       expect(store.repositories.iconAssets.listByService(first.services[0]!.id)).toHaveLength(1);
       expect(first.run.counts?.servicesDiscovered).toBe(1);
+      expect(first.hosts[0]?.mac).toBe("aa:bb:cc:dd:ee:ff");
+      expect(first.hosts[0]?.sources).toContain("arp");
 
       store.repositories.services.updateUserPreferences(first.services[0].id, {
         displayName: "用户手工命名"

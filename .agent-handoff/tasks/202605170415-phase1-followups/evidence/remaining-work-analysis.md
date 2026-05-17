@@ -23,7 +23,10 @@
   - 自定义上传已进入 `IconAsset` + 本地文件
   - 自动 favicon 已能回填到 `/api/icon-assets/<id>/content`
   - 扫描新写入的服务图标也会尝试本地缓存
-  - `claimExistingService` 只给端口时对 `::1` / 本机现有进程的定位问题已修复
+  - `buildRuntimeStatus` / 顶栏状态读取已能顺带触发图标 reconcile，且单个历史 icon 拉取失败不会拖垮整体
+- 扫描发现：
+  - 已补 `arp -a` 解析和按目标 CIDR 过滤
+  - 扫描写库时会把 `arp` 的 MAC / 来源合并进主机记录
 - 安装打包：`verify-package-install` 和隔离式全局安装 smoke 已稳定
 
 ## 还没做完的事
@@ -32,11 +35,11 @@
 
 - 还没有旧图标清理策略
 - 还没有更完整的哈希去重与复用策略说明
-- 还没有把已有数据库里历史 remote icon URL 批量迁入正式 `IconAsset` 链路
+- 还没有把已有数据库里历史 remote icon URL 全量迁入正式 `IconAsset` 链路
 
 ### 2. 扫描链路深化
 
-- `arp`、`dns-sd` 辅助发现仍未做
+- `dns-sd` 辅助发现仍未做
 - `refresh`、取消粒度和更细的进度反馈仍可继续增强
 
 ### 3. 安装期事实源统一
@@ -47,5 +50,5 @@
 ## 推荐顺序
 
 1. 先补图标资产治理：清理 / 去重 / 历史 remote icon 迁入
-2. 再继续 `arp`、`dns-sd`、刷新模式和更细粒度取消
+2. 再补 `dns-sd` 辅助发现、刷新模式和更细粒度取消
 3. 最后回到安装期事实源统一

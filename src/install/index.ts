@@ -1,3 +1,4 @@
+import { reconcileAllServiceIconAssets } from "../core/icon-assets.js";
 import { openSqliteDataStore } from "../db/index.js";
 import { ensureAppConfig } from "../core/config.js";
 import type { RuntimeStatus } from "../core/contracts.js";
@@ -11,6 +12,7 @@ export async function buildRuntimeStatus(rootDir = process.cwd()): Promise<Runti
       ensureAppConfig(rootDir, store),
       refreshEnvironmentChecks(rootDir, store)
     ]);
+    await reconcileAllServiceIconAssets(store);
     const latestFinishedRun = store.repositories.scanRuns.getLatestFinished();
     const runningRun = store.repositories.scanRuns.getRunning();
 

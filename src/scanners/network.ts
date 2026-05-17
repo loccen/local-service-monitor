@@ -18,6 +18,13 @@ interface DefaultRouteOptions {
   networkInterfacesProvider?: () => NodeJS.Dict<NetworkInterfaceInfo[]>;
 }
 
+export interface ArpEntry {
+  address: string;
+  hostname: string | null;
+  mac: string | null;
+  interfaceName: string | null;
+}
+
 interface PortResolutionOptions {
   mode: "quick" | "full" | "refresh";
   explicitPorts?: number[] | null;
@@ -206,6 +213,64 @@ export function expandTargetCidr(cidr: string): string[] {
   }
 
   return hosts;
+}
+
+export function cidrContainsAddress(cidr: string, address: string): boolean {
+  const parsed = parseCidr(cidr);
+  const numericAddress = ipv4ToInt(address);
+  const first = ipv4ToInt(parsed.firstHost);
+  const last = ipv4ToInt(parsed.lastHost);
+
+  return numericAddress >= first && numericAddress <= last;
+}
+
+export function parseArpOutput(stdout: string): ArpEntry[] {
+  const entries: ArpEntry[] = [];
+
+  for (const line of stdout.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      continue;
+    }
+
+    const matched = trimmed.match(/^([^ ]+)\s+\((\d+\.\d+\.\d+\.\d+)\)\s+at\s+([^\s]+)\s+on\s+([^\s]+)/i);
+    if (!matched) {
+      continue;
+    }
+
+    const [, rawHost, address, rawMac, rawInterface] = matched;
+    if (!isValidIpv4(address)) {
+      continue;
+    }
+
+    const mac = /^([0-9a-f]{1,2}:){5}[0-9a-f]{1,2}$/i.test(rawMac) ? rawMac.toLowerCase() : null;
+
+    entries.push({
+      address,
+      hostname: rawHost === "?" ? null : rawHost,
+      mac,
+      interfaceName: rawInterface || null
+    });
+  }
+
+  return entries;
+}
+
+export async function listArpNeighbors(
+  targetCidrs: string[],
+  commandRunner: CommandRunner = defaultCommandRunner
+): Promise<ArpEntry[]> {
+  try {
+    const result = await commandRunner.run("arp", ["-a"], {
+      timeoutMs: 2_000
+    });
+
+    return parseArpOutput(result.stdout).filter((entry) =>
+      targetCidrs.some((cidr) => cidrContainsAddress(cidr, entry.address))
+    );
+  } catch {
+    return [];
+  }
 }
 
 export async function resolveDefaultRouteNetwork(

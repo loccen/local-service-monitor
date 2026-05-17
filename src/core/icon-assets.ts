@@ -335,11 +335,15 @@ export async function reconcileAllServiceIconAssets(
   let assetsRemoved = 0;
 
   for (const service of services) {
-    const reconciled = await reconcileServiceIconAsset(store, service);
-    if (reconciled.migrated) {
-      servicesMigrated += 1;
+    try {
+      const reconciled = await reconcileServiceIconAsset(store, service);
+      if (reconciled.migrated) {
+        servicesMigrated += 1;
+      }
+      assetsRemoved += reconciled.removedAssets;
+    } catch {
+      // 历史图标迁移失败时跳过当前服务，避免影响整体状态读取与其它服务。
     }
-    assetsRemoved += reconciled.removedAssets;
   }
 
   assetsRemoved += await cleanupOrphanedIconAssets(store);

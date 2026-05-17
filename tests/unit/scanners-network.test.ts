@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CommandRunner } from "../../src/scanners/system.js";
 import {
+  listArpNeighbors,
+  parseArpOutput,
   parseLsofListenOutput,
   parsePortExpression,
   resolveDefaultRouteNetwork,
@@ -78,6 +80,68 @@ n[::1]:8443
     ]);
   });
 
+  it("会解析 arp 输出并按目标 CIDR 过滤", async () => {
+    expect(
+      parseArpOutput(`
+? (192.168.31.1) at aa:bb:cc:dd:ee:ff on en0 ifscope [ethernet]
+router.local (192.168.31.9) at 11:22:33:44:55:66 on en0 ifscope [ethernet]
+? (10.0.0.8) at <incomplete> on en0 ifscope [ethernet]
+`)
+    ).toEqual([
+      {
+        address: "192.168.31.1",
+        hostname: null,
+        mac: "aa:bb:cc:dd:ee:ff",
+        interfaceName: "en0"
+      },
+      {
+        address: "192.168.31.9",
+        hostname: "router.local",
+        mac: "11:22:33:44:55:66",
+        interfaceName: "en0"
+      },
+      {
+        address: "10.0.0.8",
+        hostname: null,
+        mac: null,
+        interfaceName: "en0"
+      }
+    ]);
+
+    const arpRunner: CommandRunner = {
+      async run(command) {
+        if (command === "arp") {
+          return {
+            stdout: `
+? (192.168.31.1) at aa:bb:cc:dd:ee:ff on en0 ifscope [ethernet]
+router.local (192.168.31.9) at 11:22:33:44:55:66 on en0 ifscope [ethernet]
+? (10.0.0.8) at <incomplete> on en0 ifscope [ethernet]
+`,
+            stderr: "",
+            exitCode: 0
+          };
+        }
+
+        throw new Error(`unexpected command: ${command}`);
+      }
+    };
+
+    await expect(listArpNeighbors(["192.168.31.0/24"], arpRunner)).resolves.toEqual([
+      {
+        address: "192.168.31.1",
+        hostname: null,
+        mac: "aa:bb:cc:dd:ee:ff",
+        interfaceName: "en0"
+      },
+      {
+        address: "192.168.31.9",
+        hostname: "router.local",
+        mac: "11:22:33:44:55:66",
+        interfaceName: "en0"
+      }
+    ]);
+  });
+
   it("会根据默认路由网卡推导 CIDR", async () => {
     const route = await resolveDefaultRouteNetwork({
       commandRunner: routeRunner,
@@ -114,4 +178,3 @@ n[::1]:8443
     });
   });
 });
-

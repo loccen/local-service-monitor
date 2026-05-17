@@ -21,6 +21,7 @@ import type {
 } from "./contracts.js";
 import { BuiltinScanner } from "./builtin-scanner.js";
 import {
+  listArpNeighbors,
   listLocalListeningPorts,
   normalizeTargetCidrs,
   resolveDefaultRouteNetwork,
@@ -189,6 +190,26 @@ function buildHostRecord(
     sources: [host.source],
     lastStatus: "online",
     firstSeen: now,
+    lastSeen: now
+  };
+}
+
+function mergeDiscoveredHost(
+  existing: Host | undefined,
+  incoming: DiscoveredHost,
+  now: string
+): Host {
+  if (!existing) {
+    return buildHostRecord(incoming, now);
+  }
+
+  return {
+    ...existing,
+    hostname: existing.hostname ?? incoming.hostname,
+    aliases: [...new Set([...existing.aliases, ...incoming.aliases])],
+    mac: existing.mac ?? incoming.mac,
+    vendor: existing.vendor ?? incoming.vendor,
+    sources: [...new Set([...existing.sources, incoming.source])],
     lastSeen: now
   };
 }
@@ -456,16 +477,32 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
     });
     throwIfCancelled(store, run, request.abortSignal, "扫描已取消。");
 
+    const arpHosts = await listArpNeighbors(targetCidrs, commandRunner);
     const uniqueHosts = new Map<string, Host>();
 
-    for (const host of discoveredHosts) {
-      uniqueHosts.set(host.address, buildHostRecord(host, nowIso));
+    for (const host of [...discoveredHosts, ...arpHosts.map((entry) => ({
+      address: entry.address,
+      hostname: entry.hostname,
+      aliases: entry.hostname ? [entry.hostname] : [],
+      mac: entry.mac,
+      vendor: null,
+      source: "arp"
+    }))]) {
+      uniqueHosts.set(
+        host.address,
+        mergeDiscoveredHost(uniqueHosts.get(host.address), host, nowIso)
+      );
     }
 
     for (const service of detectedServices) {
-      if (!uniqueHosts.has(service.address)) {
-        uniqueHosts.set(service.address, buildHostRecord(buildLocalDiscoveredHost(service.address), nowIso));
-      }
+      uniqueHosts.set(
+        service.address,
+        mergeDiscoveredHost(
+          uniqueHosts.get(service.address),
+          buildLocalDiscoveredHost(service.address),
+          nowIso
+        )
+      );
     }
 
     const persistedHosts = [...uniqueHosts.values()].map((host) =>

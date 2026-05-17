@@ -5,7 +5,7 @@
 ## 构建与测试
 
 - `npm test`
-  - 结果：通过，当前为 `13` 个测试文件、`32` 个用例。
+  - 结果：通过，当前为 `13` 个测试文件、`36` 个用例。
 - `npm run typecheck`
   - 结果：通过。
 - `npm run build`
@@ -17,6 +17,8 @@
   - 结果：通过，能返回 `node`、`npm`、`data-dir`、`nmap` 的实时环境状态。
 - `npm run verify:package-install -- --report .agent-handoff/tasks/202605170415-phase1-followups/evidence/package-install-report.json`
   - 结果：通过，覆盖 `npm pack`、隔离式全局安装、安装后的 `lsm doctor`、`lsm serve`、`lsm-mcp` smoke。
+- `buildRuntimeStatus`
+  - 结果：已具备顺带触发图标 reconcile 的入口；单个历史 remote icon 拉取失败不会再让整体状态读取失败。
 
 ## MCP
 
@@ -46,14 +48,16 @@
 - Agent 服务页真实链路
   - 结果：通过页面完成登记表单提交、`release`、`claim existing service`、登记后自动启动再 `release`。
 
-## 扫描识别
+## 扫描识别与发现
 
 - `tests/integration/service-detection-regression.test.ts`
   - 结果：通过。
 - 半真实探测 `createServerApp + probeServiceEndpoint`
   - 结果：本项目面板识别为 `unknown-web-service`，不再误判成 `spring-boot`。
 - `tests/integration/scan-service.test.ts`
-  - 结果：通过，扫描写库后自动图标会改成 `/api/icon-assets/<id>/content`。
+  - 结果：通过，扫描写库后自动图标会改成 `/api/icon-assets/<id>/content`，同时会合并 `arp` 的 MAC / 来源信息。
+- `tests/unit/scanners-network.test.ts`
+  - 结果：通过，已覆盖 `arp -a` 输出解析与 CIDR 过滤。
 
 ## 前端视觉验收
 
@@ -66,5 +70,6 @@
 
 ## 已知限制
 
-- 图标正式链路已经打通，但旧图标清理、去重策略和历史 remote icon 迁入还没做。
+- 图标正式链路已经打通，但旧图标清理、去重策略和历史 remote icon 迁入还没做完。
+- `dns-sd` 辅助发现、刷新模式和更细粒度取消还没做。
 - `postinstall` 仍是“写 JSON，运行时再导入 SQLite”的旧思路。

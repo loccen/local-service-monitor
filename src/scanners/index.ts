@@ -12,9 +12,12 @@ export type {
 export { BuiltinScanner } from "./builtin-scanner.js";
 export { probeServiceEndpoint } from "./http.js";
 export {
+  cidrContainsAddress,
   expandTargetCidr,
+  listArpNeighbors,
   listLocalListeningPorts,
   normalizeTargetCidrs,
+  parseArpOutput,
   parseCidr,
   parseLsofListenOutput,
   parsePortExpression,
