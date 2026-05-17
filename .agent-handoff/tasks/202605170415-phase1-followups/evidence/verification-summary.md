@@ -23,6 +23,8 @@
   - 结果：通过，能同时导出 `hosts` 与 `services`。
 - `node dist/cli/bin/lsm.js export --format csv`
   - 结果：通过，能输出服务维度 CSV 表头和记录行。
+- `node dist/cli/bin/lsm.js agents install-rules --project-path <temp> --target codex-project --create-if-missing --yes`
+  - 结果：通过，首次执行会创建临时项目 `AGENTS.md` 并写入 LSM 管理块；再次执行返回 `unchanged`，内容保持不变。
 - `npm run verify:package-install -- --report .agent-handoff/tasks/202605170415-phase1-followups/evidence/package-install-report.json`
   - 结果：通过，覆盖 `npm pack`、隔离式全局安装、安装后的 `lsm doctor`、`lsm serve`、`lsm-mcp` smoke。
   - 额外确认：安装后的包目录 `sqlitePresent=true`、`legacyChecksPresent=false`。

@@ -20,6 +20,7 @@
     ".agent-handoff/tasks/202605170415-phase1-followups/evidence/service-detection-precision-20260517.md",
     ".agent-handoff/tasks/202605170415-phase1-followups/evidence/scans-page-layout.json",
     ".agent-handoff/tasks/202605170415-phase1-followups/evidence/background-scan-scheduler-20260517.md",
+    ".agent-handoff/tasks/202605170415-phase1-followups/evidence/docs-completion-audit-20260517.md",
     "src/web/visual-qa/groups/visual-qa-report.json",
     "src/web/visual-qa/agent-services/visual-qa-report.json",
     "src/web/visual-qa/scans/visual-qa-report.json",
