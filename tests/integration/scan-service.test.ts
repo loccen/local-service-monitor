@@ -2,9 +2,11 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
+import { PassThrough } from "node:stream";
+import { EventEmitter } from "node:events";
 import { afterEach, describe, expect, it } from "vitest";
 import { openSqliteDataStore } from "../../src/db/index.js";
-import { runScan } from "../../src/scanners/index.js";
+import { DnsSdMdnsDiscovery, runScan } from "../../src/scanners/index.js";
 import type { MdnsDiscovery } from "../../src/scanners/index.js";
 import type { CommandRunner } from "../../src/scanners/system.js";
 
@@ -20,6 +22,33 @@ async function createTempRoot(): Promise<string> {
   const rootDir = await mkdtemp(resolve(tmpdir(), "lsm-scanning-"));
   tempRoots.push(rootDir);
   return rootDir;
+}
+
+class FakeSpawnedCommand extends EventEmitter {
+  readonly stdout = new PassThrough();
+  readonly stderr = new PassThrough();
+
+  constructor(stdout = "", stderr = "") {
+    super();
+
+    queueMicrotask(() => {
+      if (stdout) {
+        this.stdout.write(stdout, "utf8");
+      }
+
+      if (stderr) {
+        this.stderr.write(stderr, "utf8");
+      }
+
+      this.stdout.end();
+      this.stderr.end();
+      this.emit("close", 0, null);
+    });
+  }
+
+  kill(): boolean {
+    return true;
+  }
 }
 
 function createHandler(): (
@@ -312,6 +341,113 @@ describe("扫描写库集成", () => {
           sources: expect.arrayContaining(["builtin:tcp-connect", "mdns"])
         })
       ]);
+      expect(result.services).toEqual([
+        expect.objectContaining({
+          hostAddress: "127.0.0.1",
+          port,
+          url: `http://127.0.0.1:${port}/app`,
+          sources: expect.arrayContaining(["builtin:tcp-connect", "mdns"])
+        })
+      ]);
+    } finally {
+      store.close();
+      await new Promise<void>((resolvePromise, reject) => {
+        server.close((error) => (error ? reject(error) : resolvePromise()));
+      });
+    }
+  });
+
+  it("会把枚举出的 http-alt 服务带着 path hint 写进最终服务结果", async () => {
+    const rootDir = await createTempRoot();
+    const store = openSqliteDataStore({ rootDir });
+    const { server, port } = await startTestServer();
+    const runner: CommandRunner = {
+      async run(command) {
+        if (command === "lsof") {
+          return {
+            stdout: "",
+            stderr: "",
+            exitCode: 0
+          };
+        }
+
+        if (command === "route") {
+          return {
+            stdout: "interface: lo0\nsource: 127.0.0.1\n",
+            stderr: "",
+            exitCode: 0
+          };
+        }
+
+        if (command === "arp") {
+          return {
+            stdout: "",
+            stderr: "",
+            exitCode: 0
+          };
+        }
+
+        throw new Error(`mock command unavailable: ${command}`);
+      }
+    };
+    const mdnsDiscovery = new DnsSdMdnsDiscovery({
+      browseTypes: ["_http._tcp"],
+      browseTimeoutMs: 20,
+      resolveTimeoutMs: 20,
+      lookupIpv4Addresses: async (hostname) =>
+        hostname === "devbox.local" ? ["127.0.0.1"] : [],
+      spawnCommand: (_command, args) => {
+        const key = args.join(" ");
+        let stdout = "";
+
+        if (key === "-B _services._dns-sd._udp local") {
+          stdout = `
+Browsing for _services._dns-sd._udp.local.
+Timestamp     A/R Flags if Domain               Service Type              Instance Name
+10:03:12.111  Add     2  15 local.               _services._dns-sd._udp.  _http-alt._tcp
+`;
+        } else if (key === "-B _http-alt._tcp local") {
+          stdout = `
+Browsing for _http-alt._tcp.local.
+Timestamp     A/R Flags if Domain               Service Type              Instance Name
+10:03:12.222  Add     2  15 local.               _http-alt._tcp.          Local UI
+`;
+        } else if (key === "-L Local UI _http-alt._tcp local") {
+          stdout = `
+Lookup Local UI._http-alt._tcp.local.
+10:03:12.333  Local UI._http-alt._tcp.local. can be reached at devbox.local.:${port} (interface 15)
+ path=/app
+`;
+        }
+
+        return new FakeSpawnedCommand(stdout);
+      }
+    });
+
+    try {
+      const result = await runScan({
+        store,
+        rootDir,
+        mode: "quick",
+        scannerPreference: "builtin",
+        targetCidrs: ["127.0.0.1/32"],
+        ports: [port],
+        commandRunner: runner,
+        mdnsDiscovery,
+        networkInterfacesProvider: () => ({
+          lo0: [
+            {
+              address: "127.0.0.1",
+              netmask: "255.0.0.0",
+              family: "IPv4",
+              mac: "00:00:00:00:00:00",
+              internal: true,
+              cidr: "127.0.0.1/8"
+            }
+          ]
+        })
+      });
+
       expect(result.services).toEqual([
         expect.objectContaining({
           hostAddress: "127.0.0.1",

@@ -14,6 +14,7 @@ export type {
 export { BuiltinScanner } from "./builtin-scanner.js";
 export {
   DnsSdMdnsDiscovery,
+  isLikelyWebServiceType,
   parseDnsSdBrowseOutput,
   parseDnsSdResolveOutput
 } from "./mdns-discovery.js";

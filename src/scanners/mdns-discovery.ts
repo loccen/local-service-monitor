@@ -9,12 +9,28 @@ import type {
 import { cidrContainsAddress } from "./network.js";
 import { mapWithConcurrency } from "./utils.js";
 
-const DEFAULT_BROWSE_TYPES = ["_http._tcp", "_https._tcp", "_webdav._tcp", "_webdavs._tcp"];
+const DEFAULT_BROWSE_TYPES = [
+  "_http._tcp",
+  "_https._tcp",
+  "_http-alt._tcp",
+  "_webdav._tcp",
+  "_webdavs._tcp"
+];
+const SERVICE_TYPE_ENUMERATION_BROWSE = "_services._dns-sd._udp";
 const DEFAULT_DOMAIN = "local";
 const DEFAULT_BROWSE_TIMEOUT_MS = 1_500;
 const DEFAULT_RESOLVE_TIMEOUT_MS = 1_200;
 const DEFAULT_RESOLVE_CONCURRENCY = 4;
 const DEFAULT_KILL_GRACE_MS = 200;
+const DIRECT_WEB_SERVICE_TYPE_TOKENS = new Set([
+  "http",
+  "https",
+  "webdav",
+  "webdavs",
+  "www",
+  "webui"
+]);
+const WEB_SUFFIX_TOKENS = new Set(["ui", "panel", "dashboard", "console"]);
 
 interface BrowseEntry {
   serviceType: string;
@@ -93,6 +109,36 @@ function defaultSpawnCommand(command: string, args: string[]): SpawnedCommand {
 
 function preferProtocol(serviceType: string): "http" | "https" {
   return serviceType.includes("_https.") || serviceType.includes("_webdavs.") ? "https" : "http";
+}
+
+function tokenizeServiceType(serviceType: string): string[] {
+  return serviceType
+    .trim()
+    .toLowerCase()
+    .replace(/\._(?:tcp|udp)$/, "")
+    .split(/[^a-z0-9]+/)
+    .map((token) => token.trim())
+    .filter(Boolean);
+}
+
+function isLikelyWebServiceType(serviceType: string): boolean {
+  const normalized = serviceType.trim().toLowerCase();
+
+  if (!normalized.endsWith("._tcp")) {
+    return false;
+  }
+
+  if (DEFAULT_BROWSE_TYPES.some((type) => type.toLowerCase() === normalized)) {
+    return true;
+  }
+
+  const tokens = tokenizeServiceType(normalized);
+
+  if (tokens.some((token) => DIRECT_WEB_SERVICE_TYPE_TOKENS.has(token))) {
+    return true;
+  }
+
+  return tokens.includes("web") && tokens.some((token) => WEB_SUFFIX_TOKENS.has(token));
 }
 
 function normalizePathHint(value: string | null | undefined): string | null {
@@ -316,8 +362,9 @@ export class DnsSdMdnsDiscovery implements MdnsDiscovery {
     abortSignal?: AbortSignal
   ): Promise<MdnsDiscoveryResult> {
     try {
+      const browseTypes = await this.resolveBrowseTypes(abortSignal);
       const browseEntries = (
-        await Promise.all(this.browseTypes.map((serviceType) => this.browseType(serviceType, abortSignal)))
+        await Promise.all(browseTypes.map((serviceType) => this.browseType(serviceType, abortSignal)))
       ).flat();
 
       const resolvedInstances = await mapWithConcurrency(
@@ -385,6 +432,40 @@ export class DnsSdMdnsDiscovery implements MdnsDiscovery {
     }
   }
 
+  private async resolveBrowseTypes(
+    abortSignal?: AbortSignal
+  ): Promise<string[]> {
+    const browseTypes = new Set(this.browseTypes);
+
+    try {
+      const enumeratedTypes = await this.enumerateBrowseTypes(abortSignal);
+
+      for (const serviceType of enumeratedTypes) {
+        browseTypes.add(serviceType);
+      }
+    } catch (error) {
+      if (isAbortError(error)) {
+        throw error;
+      }
+    }
+
+    return [...browseTypes];
+  }
+
+  private async enumerateBrowseTypes(
+    abortSignal?: AbortSignal
+  ): Promise<string[]> {
+    const entries = await this.browseType(SERVICE_TYPE_ENUMERATION_BROWSE, abortSignal);
+
+    return [
+      ...new Set(
+        entries
+          .map((entry) => entry.instanceName.trim())
+          .filter((serviceType) => isLikelyWebServiceType(serviceType))
+      )
+    ];
+  }
+
   private async browseType(
     serviceType: string,
     abortSignal?: AbortSignal
@@ -420,6 +501,7 @@ export class DnsSdMdnsDiscovery implements MdnsDiscovery {
 
 export {
   collectSources,
+  isLikelyWebServiceType,
   parseDnsSdBrowseOutput,
   parseDnsSdResolveOutput
 };
