@@ -1,6 +1,8 @@
 export type {
   DetectedServiceRecord,
   DiscoveredHost,
+  MdnsDiscovery,
+  MdnsDiscoveryResult,
   OpenPortRecord,
   PathProbeSummary,
   RouteNetwork,
@@ -10,6 +12,11 @@ export type {
   ServiceScanner
 } from "./contracts.js";
 export { BuiltinScanner } from "./builtin-scanner.js";
+export {
+  DnsSdMdnsDiscovery,
+  parseDnsSdBrowseOutput,
+  parseDnsSdResolveOutput
+} from "./mdns-discovery.js";
 export { probeServiceEndpoint } from "./http.js";
 export {
   cidrContainsAddress,

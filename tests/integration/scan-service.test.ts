@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { openSqliteDataStore } from "../../src/db/index.js";
 import { runScan } from "../../src/scanners/index.js";
+import type { MdnsDiscovery } from "../../src/scanners/index.js";
 import type { CommandRunner } from "../../src/scanners/system.js";
 
 const tempRoots: string[] = [];
@@ -217,6 +218,111 @@ describe("扫描写库集成", () => {
       });
     } finally {
       store.close();
+    }
+  });
+
+  it("会把 mdns 主机与端口来源并进现有扫描结果", async () => {
+    const rootDir = await createTempRoot();
+    const store = openSqliteDataStore({ rootDir });
+    const { server, port } = await startTestServer();
+    const runner: CommandRunner = {
+      async run(command) {
+        if (command === "lsof") {
+          return {
+            stdout: "",
+            stderr: "",
+            exitCode: 0
+          };
+        }
+
+        if (command === "route") {
+          return {
+            stdout: "interface: lo0\nsource: 127.0.0.1\n",
+            stderr: "",
+            exitCode: 0
+          };
+        }
+
+        if (command === "arp") {
+          return {
+            stdout: "",
+            stderr: "",
+            exitCode: 0
+          };
+        }
+
+        throw new Error(`mock command unavailable: ${command}`);
+      }
+    };
+    const mdnsDiscovery: MdnsDiscovery = {
+      async discover() {
+        return {
+          hosts: [
+            {
+              address: "127.0.0.1",
+              hostname: "devbox.local",
+              aliases: ["Local UI"],
+              mac: null,
+              vendor: null,
+              source: "mdns"
+            }
+          ],
+          openPorts: [
+            {
+              address: "127.0.0.1",
+              port,
+              source: "mdns",
+              preferredProtocol: "http"
+            }
+          ]
+        };
+      }
+    };
+
+    try {
+      const result = await runScan({
+        store,
+        rootDir,
+        mode: "quick",
+        scannerPreference: "builtin",
+        targetCidrs: ["127.0.0.1/32"],
+        ports: [port],
+        commandRunner: runner,
+        mdnsDiscovery,
+        networkInterfacesProvider: () => ({
+          lo0: [
+            {
+              address: "127.0.0.1",
+              netmask: "255.0.0.0",
+              family: "IPv4",
+              mac: "00:00:00:00:00:00",
+              internal: true,
+              cidr: "127.0.0.1/8"
+            }
+          ]
+        })
+      });
+
+      expect(result.hosts).toEqual([
+        expect.objectContaining({
+          address: "127.0.0.1",
+          hostname: "devbox.local",
+          aliases: expect.arrayContaining(["Local UI"]),
+          sources: expect.arrayContaining(["builtin:tcp-connect", "mdns"])
+        })
+      ]);
+      expect(result.services).toEqual([
+        expect.objectContaining({
+          hostAddress: "127.0.0.1",
+          port,
+          sources: expect.arrayContaining(["builtin:tcp-connect", "mdns"])
+        })
+      ]);
+    } finally {
+      store.close();
+      await new Promise<void>((resolvePromise, reject) => {
+        server.close((error) => (error ? reject(error) : resolvePromise()));
+      });
     }
   });
 });

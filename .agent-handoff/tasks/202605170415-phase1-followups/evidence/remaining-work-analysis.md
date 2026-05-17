@@ -26,8 +26,11 @@
   - `buildRuntimeStatus` / 顶栏状态读取已能顺带触发图标 reconcile，且单个历史 icon 拉取失败不会拖垮整体
 - 扫描发现：
   - 已补 `arp -a` 解析和按目标 CIDR 过滤
-  - 扫描写库时会把 `arp` 的 MAC / 来源合并进主机记录
-- 安装打包：`verify-package-install` 和隔离式全局安装 smoke 已稳定
+  - 已补 `dns-sd` 作为 mDNS 辅助来源，当前覆盖 `_http._tcp` / `_https._tcp`
+  - 扫描写库时会把 `arp` / `mdns` 的来源合并进主机与服务记录
+- 安装打包：
+  - `verify-package-install` 和隔离式全局安装 smoke 已稳定
+  - 新安装的 `postinstall` 已直接写入 SQLite，安装包目录不再残留旧 `environment-checks.json`
 
 ## 还没做完的事
 
@@ -39,10 +42,11 @@
 
 ### 2. 扫描链路深化
 
-- `dns-sd` 辅助发现仍未做
+- `dns-sd` 目前只浏览 `_http._tcp` / `_https._tcp`，还没扩到更多可能承载 Web 面板的服务类型
+- 还没利用 TXT 记录里的 `path` 等信息补 URL / 服务提示
 - `refresh`、取消粒度和更细的进度反馈仍可继续增强
 
 ## 推荐顺序
 
 1. 先补图标资产治理：清理 / 去重 / 历史 remote icon 迁入
-2. 再补 `dns-sd` 辅助发现、刷新模式和更细粒度取消
+2. 再补 `dns-sd` 扩展类型、TXT 路径利用，以及刷新模式 / 更细粒度取消

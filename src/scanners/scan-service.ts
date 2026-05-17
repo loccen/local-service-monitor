@@ -30,6 +30,38 @@ import {
 } from "./network.js";
 import { detectNmapAvailability, NmapScanner } from "./nmap-scanner.js";
 import { defaultCommandRunner } from "./system.js";
+import { DnsSdMdnsDiscovery } from "./mdns-discovery.js";
+
+function uniqueStringsInOrder(values: Iterable<string>): string[] {
+  return [...new Set([...values].filter(Boolean))];
+}
+
+function collectOpenPortSources(portRecord: OpenPortRecord): string[] {
+  return uniqueStringsInOrder(portRecord.sources ?? [portRecord.source]);
+}
+
+function mergePortRecord(
+  existing: OpenPortRecord,
+  incoming: OpenPortRecord
+): OpenPortRecord {
+  return {
+    address: existing.address,
+    port: existing.port,
+    source: existing.source.includes("local") ? existing.source : incoming.source,
+    sources: uniqueStringsInOrder([
+      ...collectOpenPortSources(existing),
+      ...collectOpenPortSources(incoming)
+    ]),
+    hostname: existing.hostname ?? incoming.hostname ?? null,
+    bindAddress: existing.bindAddress ?? incoming.bindAddress ?? null,
+    processId: existing.processId ?? incoming.processId ?? null,
+    processName: existing.processName ?? incoming.processName ?? null,
+    processCommand: existing.processCommand ?? incoming.processCommand ?? null,
+    preferredProtocol: existing.preferredProtocol ?? incoming.preferredProtocol ?? null,
+    serviceHint: existing.serviceHint ?? incoming.serviceHint ?? null,
+    serviceProduct: existing.serviceProduct ?? incoming.serviceProduct ?? null
+  };
+}
 
 function createScanRun(
   id: string | undefined,
@@ -159,17 +191,14 @@ function mergeOpenPorts(
     const existing = merged.get(key);
 
     if (!existing) {
-      merged.set(key, portRecord);
+      merged.set(key, {
+        ...portRecord,
+        sources: collectOpenPortSources(portRecord)
+      });
       continue;
     }
 
-    merged.set(key, {
-      ...existing,
-      ...portRecord,
-      source: existing.source.includes("local")
-        ? existing.source
-        : portRecord.source
-    });
+    merged.set(key, mergePortRecord(existing, portRecord));
   }
 
   return [...merged.values()];
@@ -231,7 +260,7 @@ function buildServiceRecord(
     serviceType: detectedService.serviceType,
     confidence: detectedService.confidence,
     evidence: detectedService.evidence,
-    sources: [detectedService.source],
+    sources: uniqueStringsInOrder(detectedService.sources),
     bindAddress: detectedService.bindAddress,
     processName: detectedService.processName,
     processCommand: detectedService.processCommand,
@@ -326,6 +355,7 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
   const nowFactory = request.now ?? (() => new Date());
   const rootDir = request.rootDir ?? process.cwd();
   const commandRunner = request.commandRunner ?? defaultCommandRunner;
+  const mdnsDiscovery = request.mdnsDiscovery ?? new DnsSdMdnsDiscovery();
   const store = request.store ?? openSqliteDataStore({ rootDir });
   const ownStore = !request.store;
   const now = nowFactory();
@@ -423,6 +453,9 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
     }
     throwIfCancelled(store, run, request.abortSignal, "扫描已取消。");
 
+    const mdnsResult = await mdnsDiscovery.discover(targetCidrs, request.abortSignal);
+    throwIfCancelled(store, run, request.abortSignal, "扫描已取消。");
+
     const localAddresses = new Set(localOpenPorts.map((item) => item.address));
 
     for (const address of localAddresses) {
@@ -432,7 +465,9 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
     }
 
     run = updateRun(store, run, "scan-ports", 3, 4, "扫描开放端口");
-    const networkTargets = [...new Set(discoveredHosts.map((host) => host.address))];
+    const networkTargets = [
+      ...new Set([...discoveredHosts, ...mdnsResult.hosts].map((host) => host.address))
+    ];
     let networkOpenPorts: OpenPortRecord[];
 
     try {
@@ -461,7 +496,10 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
     }
     throwIfCancelled(store, run, request.abortSignal, "扫描已取消。");
 
-    const openPorts = mergeOpenPorts(localOpenPorts, networkOpenPorts);
+    const openPorts = mergeOpenPorts(localOpenPorts, [
+      ...networkOpenPorts,
+      ...mdnsResult.openPorts
+    ]);
     run = store.repositories.scanRuns.save({
       ...run,
       scannerBackend: backend
@@ -480,7 +518,7 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
     const arpHosts = await listArpNeighbors(targetCidrs, commandRunner);
     const uniqueHosts = new Map<string, Host>();
 
-    for (const host of [...discoveredHosts, ...arpHosts.map((entry) => ({
+    for (const host of [...discoveredHosts, ...mdnsResult.hosts, ...arpHosts.map((entry) => ({
       address: entry.address,
       hostname: entry.hostname,
       aliases: entry.hostname ? [entry.hostname] : [],

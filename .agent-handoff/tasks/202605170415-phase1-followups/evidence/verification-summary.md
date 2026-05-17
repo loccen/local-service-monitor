@@ -5,7 +5,7 @@
 ## 构建与测试
 
 - `npm test`
-  - 结果：通过，当前为 `13` 个测试文件、`36` 个用例。
+  - 结果：通过，当前为 `14` 个测试文件、`41` 个用例。
 - `npm run typecheck`
   - 结果：通过。
 - `npm run build`
@@ -56,9 +56,11 @@
 - 半真实探测 `createServerApp + probeServiceEndpoint`
   - 结果：本项目面板识别为 `unknown-web-service`，不再误判成 `spring-boot`。
 - `tests/integration/scan-service.test.ts`
-  - 结果：通过，扫描写库后自动图标会改成 `/api/icon-assets/<id>/content`，同时会合并 `arp` 的 MAC / 来源信息。
+  - 结果：通过，扫描写库后自动图标会改成 `/api/icon-assets/<id>/content`，同时会合并 `arp` 与 `mdns` 的来源。
 - `tests/unit/scanners-network.test.ts`
   - 结果：通过，已覆盖 `arp -a` 输出解析与 CIDR 过滤。
+- `tests/unit/mdns-discovery.test.ts`
+  - 结果：通过，已覆盖 `dns-sd` 浏览输出解析和超时结束子进程。
 
 ## 前端视觉验收
 
@@ -72,4 +74,5 @@
 ## 已知限制
 
 - 图标正式链路已经打通，但旧图标清理、去重策略和历史 remote icon 迁入还没做完。
-- `dns-sd` 辅助发现、刷新模式和更细粒度取消还没做。
+- `dns-sd` 当前只覆盖 `_http._tcp` / `_https._tcp`，还没有扩到更多 Web 相关类型，也还没用 TXT 记录补路径提示。
+- 刷新模式和更细粒度取消还没做。

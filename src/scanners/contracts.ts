@@ -39,6 +39,7 @@ export interface OpenPortRecord {
   address: string;
   port: number;
   source: string;
+  sources?: string[];
   hostname?: string | null;
   bindAddress?: string | null;
   processId?: number | null;
@@ -69,11 +70,24 @@ export interface DetectedServiceRecord {
   evidence: string | null;
   iconUrl: string | null;
   source: string;
+  sources: string[];
   bindAddress: string | null;
   processId: number | null;
   processName: string | null;
   processCommand: string | null;
   pathProbes: PathProbeSummary[];
+}
+
+export interface MdnsDiscoveryResult {
+  hosts: DiscoveredHost[];
+  openPorts: OpenPortRecord[];
+}
+
+export interface MdnsDiscovery {
+  discover(
+    targetCidrs: string[],
+    abortSignal?: AbortSignal
+  ): Promise<MdnsDiscoveryResult>;
 }
 
 export interface ScannerContext {
@@ -113,6 +127,7 @@ export interface ScanRequest {
   networkInterfacesProvider?: () => NodeJS.Dict<NetworkInterfaceInfo[]>;
   now?: () => Date;
   abortSignal?: AbortSignal;
+  mdnsDiscovery?: MdnsDiscovery;
 }
 
 export interface ScanExecutionResult {
