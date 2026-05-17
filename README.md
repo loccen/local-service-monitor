@@ -208,7 +208,10 @@ docs/
 - `node:sqlite` 可能打印 experimental warning，这不是失败。
 - 服务类型识别目前偏保守，目标是优先减少误判。
 - 完全不带 HTTP / Web 语义的自定义 mDNS 类型，目前还没有全部纳入扫描结果。
-- 仓库当前还没有补 `LICENSE` 文件；如果准备公开发布，建议补齐许可协议。
+
+## 开源协议
+
+本项目采用 [MIT License](LICENSE)。
 
 ## 贡献
 

@@ -2,6 +2,7 @@
   "name": "local-service-monitor",
   "version": "0.1.0",
   "description": "本机与局域网 Web 服务自动发现工具",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "lsm": "dist/cli/bin/lsm.js",
