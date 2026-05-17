@@ -83,7 +83,7 @@
 - `node dist/cli/bin/lsm.js scan --mode full --target 127.0.0.1/32`
   - 结果：通过，实际返回 `backendUsed=nmap`，并生成 `scanRunId=scan-20260517-032317356`。
 - `tests/integration/service-detection-regression.test.ts`
-  - 结果：通过。
+  - 结果：通过；本项目面板不会再误判成 `spring-boot`，跨站 `link rel="icon"` 也不会被自动图标跟随。
 - 半真实探测 `createServerApp + probeServiceEndpoint`
   - 结果：本项目面板识别为 `unknown-web-service`，不再误判成 `spring-boot`。
 - `tests/integration/scan-service.test.ts`
@@ -104,9 +104,15 @@
 - `src/web/visual-qa/scans/visual-qa-report.json`
   - 结果：`passed=true`，当前实现基线与目标页 `diffPixels=0`。
 - `src/web/visual-qa/scans/manual-flow-full-scan-pending.png`
-  - 结果：已记录 `full` 扫描任务在面板中进入队列 / 待执行状态；完成态截图仍缺。
+  - 结果：已记录真实 `full` 扫描任务在面板中进入队列 / 待执行状态。
+- `src/web/visual-qa/scans/manual-flow-full-scan-ui-pending.png`
+  - 结果：已记录受控 `mode=full` 任务的面板队列态。
+- `src/web/visual-qa/scans/manual-flow-full-scan-ui-completed.png`
+  - 结果：已记录受控 `mode=full` 任务的面板完成态，`progress.percent=100`。
 - `src/web/visual-qa/settings/visual-qa-report.json`
   - 结果：`passed=true`。
+- `src/web/visual-qa/hosts/manual-flow-ui-refresh-interval.png`
+  - 结果：已记录 `uiRefreshIntervalSeconds=1` 时页面在不手动刷新的情况下自动显示新服务名。
 - `src/web/visual-qa/hosts/manual-flow-ui-refresh-interval.png`
   - 结果：已记录 `uiRefreshIntervalSeconds=1` 时，页面在不手动刷新的情况下自动显示新服务名。
 

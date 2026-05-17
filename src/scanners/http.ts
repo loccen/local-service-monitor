@@ -81,7 +81,11 @@ function extractIconUrl(body: string | null, baseUrl: URL): string | null {
   }
 
   try {
-    return new URL(linkMatch[1], baseUrl).toString();
+    const resolved = new URL(linkMatch[1], baseUrl);
+    if (resolved.origin !== baseUrl.origin) {
+      return null;
+    }
+    return resolved.toString();
   } catch {
     return null;
   }

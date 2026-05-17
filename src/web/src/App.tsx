@@ -102,7 +102,7 @@ export function App() {
               type="button"
             >
               <CircleDot size={16} />
-              {runtime.pendingScanMode === "full" ? "全端口扫描中" : "全端口扫描"}
+              {runtime.pendingScanMode === "full" ? "全端口扫描中（耗时）" : "全端口扫描（耗时）"}
             </button>
             <NavLink
               className={settingsActive ? "button button--ghost button--nav-active" : "button button--ghost"}

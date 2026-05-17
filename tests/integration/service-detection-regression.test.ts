@@ -67,4 +67,49 @@ describe("本项目面板识别回归", () => {
       });
     }
   });
+
+  it("自动图标只会跟随同源 icon，不会跨站抓第三方图标地址", async () => {
+    const server = createServer((_request, response) => {
+      response.writeHead(200, {
+        "content-type": "text/html; charset=utf-8"
+      });
+      response.end(`<!doctype html>
+<html>
+  <head>
+    <title>Cross Origin Icon</title>
+    <link rel="icon" href="https://example.com/favicon.ico" />
+  </head>
+  <body>cross-origin-icon</body>
+</html>`);
+    });
+
+    await new Promise<void>((resolvePromise) => {
+      server.listen(0, "127.0.0.1", () => resolvePromise());
+    });
+
+    const address = server.address();
+    if (!address || typeof address === "string") {
+      throw new Error("无法获取测试服务端口");
+    }
+
+    try {
+      const result = await probeServiceEndpoint(
+        {
+          address: "127.0.0.1",
+          port: address.port,
+          source: "local-listen",
+          bindAddress: "127.0.0.1",
+          preferredProtocol: "http"
+        },
+        1500
+      );
+
+      expect(result).not.toBeNull();
+      expect(result?.iconUrl).toBe(`http://127.0.0.1:${address.port}/favicon.ico`);
+    } finally {
+      await new Promise<void>((resolvePromise, reject) => {
+        server.close((error) => (error ? reject(error) : resolvePromise()));
+      });
+    }
+  });
 });

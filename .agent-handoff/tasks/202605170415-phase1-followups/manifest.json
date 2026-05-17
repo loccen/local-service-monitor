@@ -3,11 +3,23 @@
   "title": "首版实现后的补齐与验收计划",
   "status": "handoff-ready",
   "created_at": "2026-05-17T04:19:13+08:00",
-  "updated_at": "2026-05-17T12:15:00+08:00",
-  "owners": ["loccen"],
+  "updated_at": "2026-05-17T12:30:00+08:00",
+  "owners": [
+    "loccen"
+  ],
   "branch": "main",
   "worktree": "/Users/loccen/Documents/local-service-monitor",
-  "truth_sources": ["docs/implementation-plan.md", "docs/data-model.md", "docs/scanning-design.md", "docs/agent-mcp-design.md", "docs/api-cli-design.md", "docs/web-ui-design.md", "docs/verification-plan.md", "src", "tests"],
+  "truth_sources": [
+    "docs/implementation-plan.md",
+    "docs/data-model.md",
+    "docs/scanning-design.md",
+    "docs/agent-mcp-design.md",
+    "docs/api-cli-design.md",
+    "docs/web-ui-design.md",
+    "docs/verification-plan.md",
+    "src",
+    "tests"
+  ],
   "next_step": "先按 docs 做最终完成度审计，优先补强仍属弱证据的项，再评估完全自定义 mDNS 面板类型是否需要可配置纳入策略。",
   "blockers": [],
   "evidence_paths": [
@@ -22,6 +34,7 @@
     ".agent-handoff/tasks/202605170415-phase1-followups/evidence/background-scan-scheduler-20260517.md",
     ".agent-handoff/tasks/202605170415-phase1-followups/evidence/full-scan-panel-20260517.md",
     ".agent-handoff/tasks/202605170415-phase1-followups/evidence/nmap-optional-install-prompt-20260517.md",
+    ".agent-handoff/tasks/202605170415-phase1-followups/evidence/offline-last-seen-20260517.md",
     ".agent-handoff/tasks/202605170415-phase1-followups/evidence/quick-scan-current-subnet-20260517.md",
     ".agent-handoff/tasks/202605170415-phase1-followups/evidence/ui-refresh-interval-browser-20260517.md",
     ".agent-handoff/tasks/202605170415-phase1-followups/evidence/docs-completion-audit-20260517.md",
@@ -34,6 +47,9 @@
     "src/web/visual-qa/groups/manual-flow-icon-asset.png",
     "src/web/visual-qa/agent-services/manual-flow-claim.png",
     "src/web/visual-qa/agent-services/manual-flow-register-start-release.png",
+    "src/web/visual-qa/scans/manual-flow-full-scan-pending.png",
+    "src/web/visual-qa/scans/manual-flow-full-scan-ui-pending.png",
+    "src/web/visual-qa/scans/manual-flow-full-scan-ui-completed.png",
     "src/web/visual-qa/hosts/manual-flow-ui-refresh-interval.png",
     "src/web/visual-qa/hosts/visual-qa-report.json"
   ],

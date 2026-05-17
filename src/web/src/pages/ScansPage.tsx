@@ -131,7 +131,7 @@ export function ScansPage() {
                 onClick={() => void runtime.triggerScan("full")}
                 type="button"
               >
-                发起全端口扫描
+                发起全端口扫描（耗时）
               </button>
               <button
                 className="button button--danger"

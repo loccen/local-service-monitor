@@ -2,7 +2,7 @@
 
 - Task ID: `202605170415-phase1-followups`
 - Created At: `2026-05-17T04:19:13+08:00`
-- Updated At: `2026-05-17T12:15:00+08:00`
+- Updated At: `2026-05-17T12:30:00+08:00`
 - Status: `handoff-ready`
 
 ## 目标
@@ -163,6 +163,7 @@
     - 已补 `dns-sd` 浏览 `_http._tcp` / `_https._tcp` / `_http-alt._tcp` / `_webdav._tcp` / `_webdavs._tcp`
     - 已补 `_services._dns-sd._udp` 枚举，并用保守规则筛入明显偏 Web 的 TCP service type
     - 已能利用 TXT `path` 回填服务 URL
+    - 自动图标只会跟随同源 icon URL，不会跨站抓第三方图标地址
     - `refresh` 未再探测到的发现服务会回写成 `offline` 并保留最近在线时间
   - 安装打包：
     - 修复 tarball 缺少 `scripts/postinstall.mjs` 导致的全局安装失败
@@ -172,12 +173,11 @@
     - 已确认安装包目录 `sqlitePresent=true`、`legacyChecksPresent=false`
 - 未完成：
   - 尚未完成一轮按 docs 的最终完成度审计结论输出
-  - `full` 扫描面板侧当前只有进入队列 / 待执行截图，还缺完成态留档
   - 完全不带 `http/web` 语义的自定义 mDNS 面板类型仍不会自动纳入
 - 阻塞：
   - 当前没有硬阻塞
 
 ## 下一步
 
-1. 先按 docs 做最终完成度审计，优先补强仍属弱证据的项
+1. 先按 docs 做最终完成度审计结论输出
 2. 再针对审计后仍成立的真实缺口继续实现，优先评估完全自定义的 mDNS 面板类型纳入策略

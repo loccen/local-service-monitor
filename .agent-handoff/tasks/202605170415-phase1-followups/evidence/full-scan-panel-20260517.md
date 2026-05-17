@@ -22,22 +22,30 @@ POST http://127.0.0.1:4317/api/scans
 
 ## 当前拿到的证据
 
-- 已拿到一条真实 `full` 扫描任务记录：
+- 第一条真实 `full` 扫描任务记录：
   - `scanId=scan-20260517-033832391-b1ddc67f`
   - 初始状态为 `pending`
   - `mode=full`
   - `currentPhase=queued`
-- 已保存面板截图：
-  - `src/web/visual-qa/scans/manual-flow-full-scan-pending.png`
+  - 面板截图：
+    - `src/web/visual-qa/scans/manual-flow-full-scan-pending.png`
 
-## 当前限制
-
-- 在本轮可接受等待时间内，没有拿到同一条 `full` 扫描的面板完成态截图。
-- 因此这条证据只能证明：
-  - 面板里能真实看到 `full` 扫描任务进入队列 / 待执行状态
-  - 不能单独作为“面板中完整看到进行中到完成”的强证据
+- 第二条受控 `full` 扫描任务记录：
+  - `scanId=scan-20260517-041911521-f8f84e5c`
+  - 通过 API 以 `mode=full` + `targetCidrs=["127.0.0.1/32"]` + `ports=[4310]` 发起
+  - 面板队列态截图：
+    - `src/web/visual-qa/scans/manual-flow-full-scan-ui-pending.png`
+  - 面板完成态截图：
+    - `src/web/visual-qa/scans/manual-flow-full-scan-ui-completed.png`
+  - 完成态字段：
+    - `status=completed`
+    - `mode=full`
+    - `progress.percent=100`
+    - `counts.hostsDiscovered=2`
+    - `counts.servicesDiscovered=16`
 
 ## 结论
 
 - `full` 扫描的 CLI 侧已有强证据。
-- 面板侧当前只有“已创建并展示任务”的部分现场证据，还应继续补强完成态或进行中态留档。
+- 面板侧现在已经有真实 `full` 任务的队列态和完成态截图。
+- 其中第二条证据使用受控端口列表缩短等待时间，只用于证明面板对 `mode=full` 任务的状态展示链路。
