@@ -710,6 +710,23 @@ export function createServerApp(
     }
   });
 
+  app.get("/api/scans", async (request, response, next) => {
+    try {
+      const limit = request.query.limit === undefined
+        ? undefined
+        : parsePositiveInteger(request.query.limit);
+
+      if (request.query.limit !== undefined && limit === undefined) {
+        sendInvalidRequest(response, "limit 必须是正整数。");
+        return;
+      }
+
+      response.json(await runtime.listScans(limit));
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.get("/api/scans/:id", async (request, response, next) => {
     try {
       const scan = await runtime.getScan(request.params.id);

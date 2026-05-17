@@ -2,6 +2,7 @@ import type {
   HostStatus,
   ManagedServiceStatus,
   RuntimeStatus,
+  ScanRun,
   Service,
   ServiceStatus
 } from "../../../core/contracts";
@@ -39,11 +40,24 @@ export interface StatusBucketView {
   tone: StatusTone;
 }
 
+export interface ScanHistoryItemView {
+  id: string;
+  mode: string;
+  backend: string;
+  startedAt: string;
+  duration: string;
+  status: string;
+  statusTone: StatusTone;
+  hostCount: string;
+  serviceCount: string;
+  failureText: string | null;
+}
+
 function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-function formatAbsoluteTime(value: string | null): string {
+export function formatAbsoluteTime(value: string | null): string {
   if (!value) {
     return "--";
   }
@@ -542,4 +556,63 @@ export function toScanSummary(status: RuntimeStatus | null): ScanSummaryView {
     serviceCount: "待后端补充",
     actionLabel: "扫描详情待补"
   };
+}
+
+function scanModeLabel(mode: ScanRun["mode"]): string {
+  if (mode === "full") {
+    return "全端口扫描";
+  }
+  if (mode === "refresh") {
+    return "刷新扫描";
+  }
+  return "轻量扫描";
+}
+
+function scanStatusLabel(status: ScanRun["status"]): { text: string; tone: StatusTone } {
+  if (status === "running") {
+    return { text: "进行中", tone: "managed" };
+  }
+  if (status === "pending") {
+    return { text: "排队中", tone: "warning" };
+  }
+  if (status === "completed") {
+    return { text: "已完成", tone: "success" };
+  }
+  if (status === "cancelled") {
+    return { text: "已取消", tone: "warning" };
+  }
+  return { text: "失败", tone: "danger" };
+}
+
+function scanDurationText(scan: ScanRun): string {
+  if (scan.finishedAt && scan.startedAt) {
+    const started = new Date(scan.startedAt).getTime();
+    const finished = new Date(scan.finishedAt).getTime();
+    if (!Number.isNaN(started) && !Number.isNaN(finished) && finished >= started) {
+      const totalSeconds = Math.round((finished - started) / 1000);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return minutes > 0 ? `${minutes} 分 ${seconds} 秒` : `${seconds} 秒`;
+    }
+  }
+
+  return scan.progress?.message ?? scan.currentPhase;
+}
+
+export function toScanHistoryItems(scans: ScanRun[]): ScanHistoryItemView[] {
+  return scans.map((scan) => {
+    const status = scanStatusLabel(scan.status);
+    return {
+      id: scan.id,
+      mode: scanModeLabel(scan.mode),
+      backend: scan.scannerBackend,
+      startedAt: formatAbsoluteTime(scan.startedAt),
+      duration: scanDurationText(scan),
+      status: status.text,
+      statusTone: status.tone,
+      hostCount: scan.counts ? String(scan.counts.hostsDiscovered) : "--",
+      serviceCount: scan.counts ? String(scan.counts.servicesDiscovered) : "--",
+      failureText: scan.errorMessage
+    };
+  });
 }

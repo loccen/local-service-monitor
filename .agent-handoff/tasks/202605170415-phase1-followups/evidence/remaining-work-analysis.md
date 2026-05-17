@@ -4,8 +4,15 @@
 
 - REST 聚合层：已补 `config`、`hosts/:address`、`services/:id` 编辑与打开、group CRUD/成员接口、managed service 详情/日志/操作接口、`agents/install-rules`。
 - 前端：
-  - `Hosts`、`Groups`、`Agent Services` 已接真实 API。
-  - `Groups` / `Agent Services` 已有通过的 `image2code-skill` visual QA 报告。
+  - `Hosts`、`Groups`、`Agent Services`、`Scans` 已接真实 API。
+  - `Groups` / `Agent Services` / `Scans` 已有通过的 `image2code-skill` visual QA 报告。
+  - 扫描页已经具备：
+    - 当前任务摘要
+    - 队列
+    - 最近任务列表
+    - 失败原因
+    - 主机数 / 服务数
+    - 发起轻量扫描 / 全端口扫描 / 取消当前任务按钮接线
   - 分组页已经具备：
     - 分组改名
     - 服务改名
@@ -42,6 +49,7 @@
 
 ### 2. 扫描链路深化
 
+- 扫描页展示已经到位，但底层扫描链路仍有后续空间
 - `dns-sd` 目前已能浏览 `_http._tcp` / `_https._tcp`，并利用 TXT 记录里的 `path` 回填 URL
 - 还没扩到更多可能承载 Web 面板的服务类型
 - `refresh`、取消粒度和更细的进度反馈仍可继续增强

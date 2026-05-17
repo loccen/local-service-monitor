@@ -742,7 +742,7 @@ function createRepositoryBundle(database: DatabaseSync): RepositoryBundle {
         const statement = database.prepare(`
           SELECT * FROM scan_runs
           WHERE status IN ('pending', 'running')
-          ORDER BY started_at DESC
+          ORDER BY CASE status WHEN 'running' THEN 0 ELSE 1 END, started_at DESC
           LIMIT 1
         `);
         return mapSingle(statement.get(), mapScanRun);

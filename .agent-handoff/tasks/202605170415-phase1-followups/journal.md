@@ -83,3 +83,17 @@
 - 遗留：
   - 本地图标上传仍是 data URL 直存，没有走 `IconAsset` + 本地文件落盘
   - Agent 服务页还没有“未登记扫描服务手动纳入管理”的页面级链路
+
+## 2026-05-17T09:45:00+08:00 扫描页真实 API 接入与视觉回归
+
+- 动作：补 `GET /api/scans` 聚合接口，把扫描页从 `mockData` 改成真实 API 驱动，并为该页补 `image2code-skill` 回归基线和 visual QA 报告
+- 结果：
+  - 运行时新增 `listScans`，会按 `currentScan`、`queue`、`recentScans` 三段返回扫描任务
+  - REST 层新增 `GET /api/scans?limit=...`
+  - `ScansPage` 现已展示当前任务摘要、队列、最近任务、失败原因和主机 / 服务计数，并接上轻量扫描 / 全端口扫描 / 取消当前任务按钮
+  - 新增 `src/web/ui-spec/scans.ui-spec.json`
+  - 新增 `src/web/visual-qa/scans/visual-qa-report.json`，当前 `passed=true`
+  - 新增运行时单测和 REST API 测试，`npm test` 更新为 `14` 个文件、`42` 个用例通过
+- 遗留：
+  - 扫描页当前 visual QA 参考图是实现基线，不是历史原型图；后续如果补正式设计稿，需要替换参考图
+  - 扫描链路底层仍待继续做 `dns-sd` 扩展类型、刷新模式和更细粒度取消

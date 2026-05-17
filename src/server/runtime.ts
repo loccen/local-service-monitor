@@ -96,6 +96,12 @@ export interface CreateScanTaskResult {
   scan: ScanRun;
 }
 
+export interface ListScansResult {
+  currentScan: ScanRun | null;
+  queue: ScanRun[];
+  recentScans: ScanRun[];
+}
+
 export interface InstallAgentRulesInput {
   projectPath?: string;
   targetIds?: string[];
@@ -194,6 +200,7 @@ export interface LsmRuntimeOperations {
     status?: string;
     limit?: number;
   }): Promise<{ mcpCalls: McpCallSummary[] }>;
+  listScans(limit?: number): Promise<ListScansResult>;
   listServices(): Promise<{ services: Service[] }>;
   openService(serviceId: string): Promise<OpenServiceResult | null>;
   registerManagedService(input: RegisterServiceIntentInput): Promise<ManagedServiceOperationResult>;
@@ -272,6 +279,18 @@ function sortByStartedDesc<T extends { startedAt: string | null }>(items: T[]): 
   return items.sort(
     (left, right) => (right.startedAt ?? "").localeCompare(left.startedAt ?? "")
   );
+}
+
+function sortByStartedAsc<T extends { startedAt: string | null }>(items: T[]): T[] {
+  return items.sort(
+    (left, right) => (left.startedAt ?? "").localeCompare(right.startedAt ?? "")
+  );
+}
+
+function pickCurrentScan(scans: ScanRun[]): ScanRun | null {
+  return scans.find((scan) => scan.status === "running")
+    ?? scans.find((scan) => scan.status === "pending")
+    ?? null;
 }
 
 function buildHostServices(services: Service[]): Map<string, Service[]> {
@@ -441,6 +460,25 @@ export class LsmRuntime implements LsmRuntimeOperations {
       await reconcileAllServiceIconAssets(store);
       return {
         services: sortServicesByLastSeen(store.repositories.services.list())
+      };
+    } finally {
+      store.close();
+    }
+  }
+
+  async listScans(limit = 20): Promise<ListScansResult> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+
+    try {
+      const scans = store.repositories.scanRuns.list(limit);
+      const currentScan = pickCurrentScan(scans);
+
+      return {
+        currentScan,
+        queue: sortByStartedAsc(
+          scans.filter((scan) => scan.status === "pending" && scan.id !== currentScan?.id)
+        ),
+        recentScans: scans.filter((scan) => scan.id !== currentScan?.id && scan.status !== "pending")
       };
     } finally {
       store.close();

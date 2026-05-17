@@ -1,0 +1,253 @@
+{
+  "schemaVersion": "1.0",
+  "source": {
+    "images": [
+      "../../../docs/assets/scans-page-baseline-2k.normalized.png"
+    ],
+    "rawImages": [
+      "../../../docs/assets/scans-page-baseline-2k.png"
+    ],
+    "normalization": "../../../docs/assets/scans-page-baseline-2k.normalization.json",
+    "analysisAt": "2026-05-17T01:40:00.000Z",
+    "notes": "扫描页没有历史原型图，这里使用当前实现生成的桌面基线图做回归验收。"
+  },
+  "target": {
+    "platform": "web",
+    "framework": "react",
+    "implementationMode": "api-backed"
+  },
+  "page": {
+    "name": "扫描任务页",
+    "route": "/scans",
+    "viewport": {
+      "width": 2048,
+      "height": 1048,
+      "device": "desktop"
+    }
+  },
+  "layout": {
+    "coordinateSystem": {
+      "unit": "px",
+      "origin": "top-left",
+      "precision": "measured-from-live-page"
+    },
+    "nodes": [
+      {
+        "id": "app-toolbar",
+        "type": "region",
+        "name": "顶部工具栏",
+        "component": "toolbar",
+        "parentId": null,
+        "bbox": {
+          "x": 324,
+          "y": 0,
+          "width": 1724,
+          "height": 113,
+          "source": "image-1",
+          "confidence": 0.99
+        }
+      },
+      {
+        "id": "scans-page",
+        "type": "page",
+        "name": "扫描页主体",
+        "component": "workspace",
+        "parentId": null,
+        "bbox": {
+          "x": 346,
+          "y": 131,
+          "width": 1680,
+          "height": 896,
+          "source": "image-1",
+          "confidence": 0.99
+        }
+      },
+      {
+        "id": "scans-hero-panel",
+        "type": "region",
+        "name": "扫描任务总览",
+        "component": "heroPanel",
+        "parentId": "scans-page",
+        "bbox": {
+          "x": 346,
+          "y": 131,
+          "width": 1680,
+          "height": 197,
+          "source": "image-1",
+          "confidence": 0.99
+        }
+      },
+      {
+        "id": "scans-summary-panel",
+        "type": "region",
+        "name": "当前任务摘要卡",
+        "component": "statusCard",
+        "parentId": "scans-page",
+        "bbox": {
+          "x": 346,
+          "y": 692,
+          "width": 360,
+          "height": 334,
+          "source": "image-1",
+          "confidence": 0.99
+        }
+      },
+      {
+        "id": "scans-history-panel",
+        "type": "region",
+        "name": "任务历史与队列面板",
+        "component": "listPanel",
+        "parentId": "scans-page",
+        "bbox": {
+          "x": 724,
+          "y": 345,
+          "width": 1302,
+          "height": 681,
+          "source": "image-1",
+          "confidence": 0.99
+        }
+      }
+    ],
+    "groups": [],
+    "relations": [],
+    "constraints": []
+  },
+  "content": {
+    "texts": [
+      "扫描任务",
+      "当前没有运行中的扫描任务",
+      "任务历史",
+      "最近任务",
+      "队列"
+    ],
+    "images": [],
+    "icons": [
+      "扫描",
+      "刷新",
+      "取消"
+    ]
+  },
+  "visual": {
+    "colors": [],
+    "typography": [],
+    "spacing": [],
+    "radius": [],
+    "shadows": []
+  },
+  "states": {
+    "loading": [
+      "等待 /api/runtime/status 和 /api/scans 时显示加载提示"
+    ],
+    "empty": [
+      "没有历史记录时显示空态，引导先发起一次扫描"
+    ],
+    "error": [
+      "/api/scans 失败时任务历史区保留错误提示"
+    ],
+    "interactive": [
+      "轻量扫描按钮",
+      "全端口扫描按钮",
+      "取消当前任务按钮",
+      "队列与最近任务列表"
+    ]
+  },
+  "data": {
+    "mockData": [],
+    "apiNeeds": [
+      "GET /api/runtime/status",
+      "GET /api/scans",
+      "POST /api/scans",
+      "POST /api/scans/:id/cancel"
+    ],
+    "bindings": [
+      "顶部工具栏继续使用 GET /api/runtime/status",
+      "当前任务、队列和最近任务来自 GET /api/scans",
+      "轻量扫描和全端口扫描按钮调用 POST /api/scans",
+      "取消按钮调用 POST /api/scans/:id/cancel",
+      "失败原因、主机数和服务数直接显示 scan run 记录中的字段"
+    ]
+  },
+  "responsive": {
+    "breakpoints": [
+      1800,
+      1480
+    ],
+    "rules": [
+      "桌面端保持顶部总览 + 底部双栏",
+      "窄屏时队列与最近任务仍在同一卡片内纵向堆叠"
+    ]
+  },
+  "implementationHints": [
+    "当前页不再依赖 mockData，所有任务记录都从 /api/scans 读取。",
+    "当前任务摘要优先显示 currentScan 的 counts 和进度信息。"
+  ],
+  "validation": {
+    "mustMatch": [
+      "顶部总览按钮与扫描后端指标",
+      "左侧当前任务摘要卡",
+      "右侧任务历史同时展示队列和最近任务"
+    ],
+    "screenshots": [],
+    "visualQa": {
+      "referenceImage": "../../../docs/assets/scans-page-baseline-2k.normalized.png",
+      "targetUrl": "http://127.0.0.1:4312/scans",
+      "allowNoReference": false,
+      "allowNoNormalization": false,
+      "viewport": {
+        "width": 2048,
+        "height": 1048,
+        "deviceScaleFactor": 1
+      },
+      "thresholds": {
+        "bboxTolerancePx": 18,
+        "relationTolerancePx": 12,
+        "colorDeltaMax": 18,
+        "regionDiffMax": 0.08,
+        "pageDiffMax": 0.1,
+        "pageDiffPixelsMax": 70000
+      },
+      "requiredNodes": [
+        {
+          "id": "app-toolbar",
+          "selector": "[data-ui-id='app-toolbar']",
+          "checks": [
+            "visible",
+            "bbox"
+          ],
+          "priority": "medium"
+        },
+        {
+          "id": "scans-hero-panel",
+          "selector": "[data-ui-id='scans-hero-panel']",
+          "checks": [
+            "visible",
+            "bbox"
+          ],
+          "priority": "high"
+        },
+        {
+          "id": "scans-summary-panel",
+          "selector": "[data-ui-id='scans-summary-panel']",
+          "checks": [
+            "visible",
+            "bbox"
+          ],
+          "priority": "high"
+        },
+        {
+          "id": "scans-history-panel",
+          "selector": "[data-ui-id='scans-history-panel']",
+          "checks": [
+            "visible",
+            "bbox"
+          ],
+          "priority": "high"
+        }
+      ],
+      "masks": []
+    }
+  },
+  "unknowns": [
+    "当前 reference image 是实现基线，不是历史原型图。后续如果补了正式设计稿，应把参考图切回正式原型。"
+  ]
+}

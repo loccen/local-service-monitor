@@ -315,6 +315,15 @@ input {
   color: var(--red);
 }
 
+.section-subtitle {
+  margin: 0 0 12px;
+  color: var(--text-subtle);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .search-field {
   display: flex;
   align-items: center;
@@ -1247,6 +1256,18 @@ input {
 
 .scan-history-list__item strong {
   display: block;
+}
+
+.scan-history-list__meta {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+  color: var(--text-subtle);
+}
+
+.scan-history-list__error {
+  margin-top: 8px;
+  color: var(--red);
 }
 
 @keyframes state-spin {

@@ -5,7 +5,7 @@
 ## 构建与测试
 
 - `npm test`
-  - 结果：通过，当前为 `14` 个测试文件、`41` 个用例。
+  - 结果：通过，当前为 `14` 个测试文件、`42` 个用例。
 - `npm run typecheck`
   - 结果：通过。
 - `npm run build`
@@ -34,6 +34,8 @@
 
 - `lsm serve --host 127.0.0.1 --port 4312`
   - 结果：服务能启动。
+- `GET /api/scans`
+  - 结果：通过，可返回 `currentScan`、`queue`、`recentScans` 三段数据，扫描页不再依赖本地 mock。
 - `PATCH /api/services/:id`
   - 结果：通过，受管服务镜像改名不会再被下一次 refresh 覆盖回旧值。
 - `POST /api/services/:id/icon-upload`
@@ -51,6 +53,8 @@
 
 ## 扫描识别与发现
 
+- `node dist/cli/bin/lsm.js scan --mode quick --target 127.0.0.1/32 --ports 4310`
+  - 结果：通过，实际返回 `backendUsed=nmap`，并生成 `scanRunId=scan-20260517-013354516`。
 - `tests/integration/service-detection-regression.test.ts`
   - 结果：通过。
 - 半真实探测 `createServerApp + probeServiceEndpoint`
@@ -70,6 +74,8 @@
   - 结果：`passed=true`。
 - `src/web/visual-qa/agent-services/visual-qa-report.json`
   - 结果：`passed=true`。
+- `src/web/visual-qa/scans/visual-qa-report.json`
+  - 结果：`passed=true`，当前实现基线与目标页 `diffPixels=0`。
 
 ## 已知限制
 

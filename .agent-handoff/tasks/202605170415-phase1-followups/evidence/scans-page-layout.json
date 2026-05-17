@@ -1,0 +1,32 @@
+{
+  "page": {
+    "x": 346,
+    "y": 131,
+    "width": 1680,
+    "height": 896
+  },
+  "hero": {
+    "x": 346,
+    "y": 131,
+    "width": 1680,
+    "height": 197
+  },
+  "summary": {
+    "x": 346,
+    "y": 692,
+    "width": 360,
+    "height": 334
+  },
+  "history": {
+    "x": 724,
+    "y": 345,
+    "width": 1302,
+    "height": 681
+  },
+  "toolbar": {
+    "x": 324,
+    "y": 0,
+    "width": 1724,
+    "height": 113
+  }
+}

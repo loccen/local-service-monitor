@@ -68,6 +68,7 @@ lsm scan --mode quick --scanner builtin
 - `GET /api/agents`：返回检测到的 agent 配置位置和规则状态。
 - `POST /api/agents/install-rules`：在用户确认后写入 Codex/Claude 规则。
 - `POST /api/scans`：创建扫描任务，参数包含 `mode`、`targetCidrs`、`ports`。
+- `GET /api/scans`：返回当前任务、排队任务和最近任务记录，支持 `limit`。
 - `GET /api/scans/:id`：查看扫描任务状态、进度和统计。
 - `POST /api/scans/:id/cancel`：取消扫描任务。
 - `GET /api/config`：读取配置。

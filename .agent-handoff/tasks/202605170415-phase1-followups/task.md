@@ -2,7 +2,7 @@
 
 - Task ID: `202605170415-phase1-followups`
 - Created At: `2026-05-17T04:19:13+08:00`
-- Updated At: `2026-05-17T08:35:00+08:00`
+- Updated At: `2026-05-17T09:45:00+08:00`
 - Status: `handoff-ready`
 
 ## 目标
@@ -11,6 +11,7 @@
   - 让首版从“骨架可跑”推进到“真实 API 已接、关键页面已验、安装链可复验、扫描误判已压住”的状态。
   - 把本轮真实完成项、剩余缺口和验证证据固定到仓库里，避免下个会话重新盘点。
 - 完成后的可见结果：
+  - 扫描页已经改成真实 API 驱动，并补了 `image2code-skill` 回归基线与 visual QA 报告。
   - `Groups` / `Agent Services` 已有通过的 visual QA 报告。
   - 分组页与 Agent 服务页已经具备真实页面动作，不再只是展示层。
   - 图标已经进入正式 `IconAsset` + 本地内容路由链路。
@@ -21,10 +22,11 @@
 
 - 本轮已包含：
   - `src/server/` / `src/db/` 里的 REST 聚合层补齐。
-  - `src/web/` 里的真实数据接入、基础加载/空/失败态、分组页 / Agent 服务页动作接线。
+  - `src/web/` 里的真实数据接入、基础加载/空/失败态、分组页 / Agent 服务页 / 扫描页动作接线。
   - `src/scanners/` 的误判修复、`arp` / `dns-sd` 辅助发现与回归测试。
   - npm 打包安装验收链和仓库内证据。
-  - `image2code-skill` visual QA runner 在 `Groups` / `Agent Services` 上的真实报告。
+  - `image2code-skill` visual QA runner 在 `Groups` / `Agent Services` / `Scans` 上的真实报告。
+  - 扫描页真实 API 接入与 `GET /api/scans` 聚合接口。
   - `IconAsset` 本地文件保存、内容路由、自定义上传和自动 favicon 回填。
   - `claim existing service` 页面链路与组合回归。
 - 本轮仍未完成：
@@ -62,6 +64,7 @@
 - npm run verify:package-install
 - `src/web/visual-qa/groups/visual-qa-report.json`
 - `src/web/visual-qa/agent-services/visual-qa-report.json`
+- `src/web/visual-qa/scans/visual-qa-report.json`
 
 ## 当前状态
 
@@ -79,8 +82,14 @@
     - `POST /api/agents/install-rules`
   - 前端：
     - 顶栏接入真实 runtime / scan 状态。
-    - `Hosts`、`Groups`、`Agent Services` 改成真实 API 驱动。
-    - `Groups` / `Agent Services` 已补 visual QA 报告并通过。
+    - `Hosts`、`Groups`、`Agent Services`、`Scans` 改成真实 API 驱动。
+    - `Groups` / `Agent Services` / `Scans` 已补 visual QA 报告并通过。
+    - 扫描页已补：
+      - `GET /api/scans` 当前任务 / 队列 / 最近任务聚合读取
+      - 当前任务摘要、失败原因、主机数 / 服务数、队列展示
+      - 轻量扫描 / 全端口扫描 / 取消当前任务按钮接线
+      - `src/web/ui-spec/scans.ui-spec.json`
+      - 基于当前实现的回归基线图与 visual QA 报告
     - 分组页已补：
       - 分组改名
       - 服务改名
@@ -104,6 +113,7 @@
     - 修复 `useApiResource` 自我 abort 导致页面一直停在 `loading`
     - 修复受管服务镜像改名会被 refresh 覆盖回旧值，并补 `tests/unit/runtime.test.ts`
     - 修复 `claimExistingService` 只给端口时对 `::1` / 本机现有进程的定位问题
+    - 新增 `GET /api/scans` 聚合接口与 `listScans` 运行时分组逻辑，并补 `tests/unit/runtime.test.ts` / `tests/integration/server-api.test.ts`
   - 扫描识别与发现：
     - 不再把本项目面板误判成 `spring-boot`
     - 不再把前端回退路由返回的 `/v2/` 误判成 `docker-registry`

@@ -31,8 +31,11 @@ function createRuntimeStatus(): RuntimeStatus {
   };
 }
 
-function createScan(status: ScanRun["status"]): ScanRun {
-  return {
+function createScan(
+  status: ScanRun["status"],
+  overrides: Partial<ScanRun> = {}
+): ScanRun {
+  const baseScan: ScanRun = {
     id: "scan-test-1",
     mode: "quick",
     targets: ["127.0.0.1/32"],
@@ -54,6 +57,11 @@ function createScan(status: ScanRun["status"]): ScanRun {
       failures: 0
     },
     errorMessage: null
+  };
+
+  return {
+    ...baseScan,
+    ...overrides
   };
 }
 
@@ -110,6 +118,43 @@ function createService(): Service {
 function createRuntimeStub(): LsmRuntimeOperations {
   const config = createConfig();
   const service = createService();
+  const runningScan = createScan("running");
+  const queuedScan = createScan("pending", {
+    id: "scan-queue-1",
+    currentPhase: "queued",
+    startedAt: "2026-05-17T10:01:00.000Z",
+    cancelRequestedAt: null,
+    progress: {
+      current: 0,
+      total: 4,
+      percent: 0,
+      message: "等待开始"
+    },
+    counts: {
+      hostsDiscovered: 0,
+      servicesDiscovered: 0,
+      failures: 0
+    }
+  });
+  const failedScan = createScan("failed", {
+    id: "scan-failed-1",
+    currentPhase: "detect-hosts",
+    startedAt: "2026-05-17T09:55:00.000Z",
+    finishedAt: "2026-05-17T09:55:12.000Z",
+    cancelRequestedAt: null,
+    progress: {
+      current: 1,
+      total: 4,
+      percent: 25,
+      message: "探测主机"
+    },
+    counts: {
+      hostsDiscovered: 3,
+      servicesDiscovered: 1,
+      failures: 1
+    },
+    errorMessage: "网段探测超时"
+  });
   const group = {
     id: "group-1",
     name: "本地开发",
@@ -274,7 +319,7 @@ function createRuntimeStub(): LsmRuntimeOperations {
       return createRuntimeStatus();
     },
     async getScan() {
-      return createScan("running");
+      return runningScan;
     },
     async installAgentRules() {
       return {
@@ -319,6 +364,13 @@ function createRuntimeStub(): LsmRuntimeOperations {
     async listMcpCalls() {
       return {
         mcpCalls: [mcpCall]
+      };
+    },
+    async listScans() {
+      return {
+        currentScan: runningScan,
+        queue: [queuedScan],
+        recentScans: [failedScan]
       };
     },
     async listServices() {
@@ -509,6 +561,17 @@ describe("REST API 聚合层", () => {
       });
       expect(createScanResponse.status).toBe(202);
       expect((await readJson(createScanResponse)).scanId).toBe("scan-test-1");
+
+      const scansResponse = await fetch(`${baseUrl}/api/scans?limit=10`);
+      expect(scansResponse.status).toBe(200);
+      const scansPayload = await readJson(scansResponse);
+      expect((scansPayload.currentScan as Record<string, unknown>).status).toBe("running");
+      expect((((scansPayload.currentScan as Record<string, unknown>).progress as Record<string, unknown>).percent)).toBe(50);
+      expect((((scansPayload.queue as Array<Record<string, unknown>>)[0])?.status)).toBe("pending");
+      expect((((scansPayload.recentScans as Array<Record<string, unknown>>)[0])?.errorMessage)).toBe("网段探测超时");
+
+      const invalidScansResponse = await fetch(`${baseUrl}/api/scans?limit=bad`);
+      expect(invalidScansResponse.status).toBe(400);
 
       const invalidCreateResponse = await fetch(`${baseUrl}/api/scans`, {
         method: "POST",

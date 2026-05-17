@@ -95,6 +95,11 @@ function createRuntimeStub() {
     listHosts: vi.fn(),
     listManagedServices: vi.fn(),
     listMcpCalls: vi.fn(),
+    listScans: vi.fn(async () => ({
+      currentScan: null,
+      queue: [],
+      recentScans: []
+    })),
     listServices: vi.fn(),
     openService: vi.fn(),
     reconcileIconAssets: vi.fn(),

@@ -1,5 +1,6 @@
 import type {
   Host,
+  ScanRun,
   ManagedService,
   McpCallStatus,
   RuntimeStatus,
@@ -44,6 +45,12 @@ export interface ApiManagedServiceOperationResult {
   status: string;
   message: string;
   managedService: ApiManagedService | null;
+}
+
+export interface ApiScansResponse {
+  currentScan: ScanRun | null;
+  queue: ScanRun[];
+  recentScans: ScanRun[];
 }
 
 interface ApiErrorPayload {
@@ -126,6 +133,28 @@ export async function createScanTask(mode: ScanMode): Promise<{ scanId: string }
   return sendJson<{ scanId: string }>("/api/scans", {
     method: "POST",
     body: JSON.stringify({ mode })
+  });
+}
+
+export async function listScans(
+  signal: AbortSignal,
+  input: { limit?: number } = {}
+): Promise<ApiScansResponse> {
+  const search = new URLSearchParams();
+  if (typeof input.limit === "number") {
+    search.set("limit", String(input.limit));
+  }
+
+  const query = search.toString();
+  const url = query ? `/api/scans?${query}` : "/api/scans";
+
+  return readJson<ApiScansResponse>(await fetch(url, { signal }));
+}
+
+export async function cancelScan(scanId: string): Promise<{ scan: ScanRun }> {
+  return sendJson<{ scan: ScanRun }>(`/api/scans/${encodeURIComponent(scanId)}/cancel`, {
+    method: "POST",
+    body: JSON.stringify({})
   });
 }
 

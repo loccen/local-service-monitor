@@ -4,6 +4,7 @@
 
 - `Groups` 页面真实 API 数据展示
 - `Agent Services` 页面真实 API 数据展示
+- `Scans` 页面真实 API 数据展示
 - 分组页服务重命名
 - 分组页受管服务停止 / 启动
 - 分组页成员添加 / 移除
@@ -15,7 +16,7 @@
 - Agent 服务页 `release` 页面回归
 - Agent 服务页“纳入现有服务 / claim existing service”页面链路
 - Agent 服务页“登记后自动启动再 release”组合回归
-- 两页 `image2code-skill` visual QA runner
+- 三页 `image2code-skill` visual QA runner
 
 ## 页面准备
 
@@ -25,6 +26,8 @@
   - 扫描服务 `127.0.0.1:5173:http`
   - 受管服务 `qa-http`
 - 用 `LsmMcpServer` 写入 `get_service_status` 与 `list_services` 记录，保证 Agent 服务页有真实 MCP 调用摘要
+- 扫描页额外使用隔离 QA 根目录 `/tmp/local-service-monitor-scans-qa`，预置 `running`、`pending`、`failed`、`completed` 四条扫描记录
+- 扫描页没有历史原型图，使用当前实现生成 `docs/assets/scans-page-baseline-2k.png` 作为回归基线，再走 normalizer 和 visual QA runner
 
 ## 本轮新增修复
 
@@ -37,6 +40,7 @@
   - Agent 服务页登记浮层支持两种模式：
     - `登记并启动`
     - `纳入现有服务`
+  - 扫描页不再读取 `mockData`，改成通过 `GET /api/scans` 拉当前任务、队列和最近任务
 
 ## 执行命令
 
@@ -52,6 +56,16 @@ node /Users/loccen/.codex/skills/image2code-skill/scripts/visual-qa-runner.mjs \
   --spec src/web/ui-spec/agent-services.ui-spec.json \
   --target-url http://127.0.0.1:4312/agent-services \
   --out src/web/visual-qa/agent-services
+node /Users/loccen/.codex/skills/image2code-skill/scripts/prototype-normalizer.mjs \
+  --input docs/assets/scans-page-baseline-2k.png \
+  --crop full \
+  --out docs/assets/scans-page-baseline-2k.normalized.png \
+  --meta docs/assets/scans-page-baseline-2k.normalization.json \
+  --kind pure-page \
+  --confirm
+node /Users/loccen/.codex/skills/image2code-skill/scripts/visual-qa-runner.mjs \
+  --spec src/web/ui-spec/scans.ui-spec.json \
+  --out src/web/visual-qa/scans
 node --input-type=module ...Playwright agent-services 登记 + release...
 node --input-type=module ...Playwright agent-services claim existing...
 node --input-type=module ...Playwright groups 成员增删 + 图标上传 / 自动图标...
@@ -65,11 +79,17 @@ node --input-type=module ...Playwright agent-services 登记后自动启动再 r
 - `npm run build`
   - 通过
 - `npm test`
-  - 通过，当前 `13` 个测试文件、`32` 个用例
+  - 通过，当前 `14` 个测试文件、`42` 个用例
 - `src/web/visual-qa/groups/visual-qa-report.json`
   - `passed=true`
 - `src/web/visual-qa/agent-services/visual-qa-report.json`
   - `passed=true`
+- `src/web/visual-qa/scans/visual-qa-report.json`
+  - `passed=true`
+- 扫描页基线：
+  - `src/web/ui-spec/scans.ui-spec.json`
+  - `docs/assets/scans-page-baseline-2k.normalization.json`
+  - `.agent-handoff/tasks/202605170415-phase1-followups/evidence/scans-page-layout.json`
 - 分组页手工链路：
   - 通过页面把 `127.0.0.1:4310:http` 加入当前分组
   - 再通过页面把它移出当前分组

@@ -3,7 +3,7 @@ import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import type { Host, ManagedService, Service } from "../../src/core/contracts.js";
+import type { Host, ManagedService, ScanRun, Service } from "../../src/core/contracts.js";
 import { openSqliteDataStore } from "../../src/db/index.js";
 import { LsmRuntime } from "../../src/server/runtime.js";
 
@@ -137,6 +137,33 @@ function createManagedService(): ManagedService {
     lastStatusChangedAt: "2026-05-17T05:20:00.000Z",
     lastActivityAt: "2026-05-17T05:20:00.000Z",
     lastHeartbeatAt: null
+  };
+}
+
+function createScanRun(overrides: Partial<ScanRun> = {}): ScanRun {
+  return {
+    id: "scan-runtime-1",
+    mode: "quick",
+    targets: ["127.0.0.1/32"],
+    scannerBackend: "builtin",
+    status: "completed",
+    currentPhase: "persist-results",
+    startedAt: "2026-05-17T09:20:00.000Z",
+    finishedAt: "2026-05-17T09:20:18.000Z",
+    cancelRequestedAt: null,
+    progress: {
+      current: 4,
+      total: 4,
+      percent: 100,
+      message: "完成"
+    },
+    counts: {
+      hostsDiscovered: 2,
+      servicesDiscovered: 4,
+      failures: 0
+    },
+    errorMessage: null,
+    ...overrides
   };
 }
 
@@ -302,5 +329,121 @@ describe("运行时写接口", () => {
     } finally {
       verifiedStore.close();
     }
+  });
+
+  it("列出扫描任务时会分出当前任务、队列和最近记录", async () => {
+    const rootDir = await createTempRoot();
+    const store = openSqliteDataStore({ rootDir });
+
+    try {
+      store.repositories.scanRuns.save(
+        createScanRun({
+          id: "scan-running",
+          mode: "full",
+          scannerBackend: "nmap",
+          status: "running",
+          currentPhase: "扫描 1-65535 端口",
+          startedAt: "2026-05-17T09:30:00.000Z",
+          finishedAt: null,
+          progress: {
+            current: 51,
+            total: 100,
+            percent: 51,
+            message: "已完成 51%"
+          },
+          counts: {
+            hostsDiscovered: 2,
+            servicesDiscovered: 6,
+            failures: 1
+          }
+        })
+      );
+      store.repositories.scanRuns.save(
+        createScanRun({
+          id: "scan-pending-early",
+          mode: "refresh",
+          status: "pending",
+          currentPhase: "等待运行中的任务结束",
+          startedAt: "2026-05-17T09:31:00.000Z",
+          finishedAt: null,
+          progress: {
+            current: 0,
+            total: 4,
+            percent: 0,
+            message: "等待开始"
+          },
+          counts: {
+            hostsDiscovered: 0,
+            servicesDiscovered: 0,
+            failures: 0
+          }
+        })
+      );
+      store.repositories.scanRuns.save(
+        createScanRun({
+          id: "scan-pending-late",
+          mode: "quick",
+          status: "pending",
+          currentPhase: "排队中",
+          startedAt: "2026-05-17T09:32:00.000Z",
+          finishedAt: null,
+          progress: {
+            current: 0,
+            total: 4,
+            percent: 0,
+            message: "等待开始"
+          },
+          counts: {
+            hostsDiscovered: 0,
+            servicesDiscovered: 0,
+            failures: 0
+          }
+        })
+      );
+      store.repositories.scanRuns.save(
+        createScanRun({
+          id: "scan-failed",
+          status: "failed",
+          currentPhase: "探测 Web 服务",
+          startedAt: "2026-05-17T09:25:00.000Z",
+          finishedAt: "2026-05-17T09:25:11.000Z",
+          progress: {
+            current: 2,
+            total: 4,
+            percent: 50,
+            message: "探测主机"
+          },
+          counts: {
+            hostsDiscovered: 1,
+            servicesDiscovered: 0,
+            failures: 2
+          },
+          errorMessage: "内置扫描器读取超时"
+        })
+      );
+      store.repositories.scanRuns.save(
+        createScanRun({
+          id: "scan-completed",
+          status: "completed",
+          startedAt: "2026-05-17T09:20:00.000Z",
+          finishedAt: "2026-05-17T09:20:18.000Z"
+        })
+      );
+    } finally {
+      store.close();
+    }
+
+    const runtime = new LsmRuntime(rootDir);
+    const result = await runtime.listScans(10);
+
+    expect(result.currentScan?.id).toBe("scan-running");
+    expect(result.queue.map((scan) => scan.id)).toEqual([
+      "scan-pending-early",
+      "scan-pending-late"
+    ]);
+    expect(result.recentScans.map((scan) => scan.id)).toEqual([
+      "scan-failed",
+      "scan-completed"
+    ]);
   });
 });
