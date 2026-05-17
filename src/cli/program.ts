@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { Command } from "commander";
 import { DEFAULT_PANEL_HOST, DEFAULT_PANEL_PORT } from "../core/defaults.js";
+import type { Service } from "../core/contracts.js";
 import type { RestartServiceInput, StartServiceInput, StopServiceInput } from "../mcp/contracts.js";
 import { startServer } from "../server/index.js";
 import { LsmRuntime, type LsmRuntimeOperations } from "../server/runtime.js";
@@ -31,8 +32,92 @@ interface ServiceCommandOptions {
   env?: string[];
 }
 
+type ExportFormat = "json" | "csv";
+
+const SERVICE_EXPORT_FIELDS = [
+  "id",
+  "hostAddress",
+  "port",
+  "protocol",
+  "url",
+  "displayName",
+  "title",
+  "serviceType",
+  "statusCode",
+  "lastStatus",
+  "managedBy",
+  "serviceName",
+  "projectPath",
+  "processName",
+  "processId",
+  "firstSeen",
+  "lastSeen",
+  "lastOpenedAt"
+] as const;
+
 function writeJson(stream: NodeJS.WritableStream, payload: unknown): void {
   stream.write(`${JSON.stringify(payload, null, 2)}\n`);
+}
+
+function writeCsv(
+  stream: NodeJS.WritableStream,
+  headers: readonly string[],
+  rows: Array<Record<string, string | number | null>>
+): void {
+  const lines = [
+    headers.join(","),
+    ...rows.map((row) =>
+      headers.map((header) => escapeCsvValue(row[header] ?? null)).join(",")
+    )
+  ];
+  stream.write(`${lines.join("\n")}\n`);
+}
+
+function escapeCsvValue(value: string | number | null): string {
+  if (value === null) {
+    return "";
+  }
+
+  const normalized = String(value);
+
+  if (!/[",\n]/.test(normalized)) {
+    return normalized;
+  }
+
+  return `"${normalized.replaceAll("\"", "\"\"")}"`;
+}
+
+function toServiceExportRow(
+  service: Service
+): Record<(typeof SERVICE_EXPORT_FIELDS)[number], string | number | null> {
+  return {
+    id: service.id,
+    hostAddress: service.hostAddress,
+    port: service.port,
+    protocol: service.protocol,
+    url: service.url,
+    displayName: service.displayName,
+    title: service.title,
+    serviceType: service.serviceType,
+    statusCode: service.statusCode,
+    lastStatus: service.lastStatus,
+    managedBy: service.managedBy,
+    serviceName: service.serviceName,
+    projectPath: service.projectPath,
+    processName: service.processName,
+    processId: service.processId,
+    firstSeen: service.firstSeen,
+    lastSeen: service.lastSeen,
+    lastOpenedAt: service.lastOpenedAt
+  };
+}
+
+function parseExportFormat(value: string): ExportFormat {
+  if (value === "json" || value === "csv") {
+    return value;
+  }
+
+  throw new Error("export 仅支持 json 或 csv。");
 }
 
 function parseEnvEntries(entries: string[] | undefined): Record<string, string> | undefined {
@@ -223,6 +308,40 @@ export function createProgram(options: CreateProgramOptions = {}): Command {
     .description("检查运行环境")
     .action(async () => {
       writeJson(stdout, await runtime.runDoctor());
+    });
+
+  program
+    .command("hosts")
+    .description("按主机输出发现结果")
+    .action(async () => {
+      writeJson(stdout, await runtime.listHosts());
+    });
+
+  program
+    .command("services")
+    .description("按服务输出发现结果")
+    .action(async () => {
+      writeJson(stdout, await runtime.listServices());
+    });
+
+  program
+    .command("export")
+    .description("导出发现结果")
+    .option("--format <format>", "导出格式：json 或 csv", "json")
+    .action(async (commandOptions: { format: string }) => {
+      const format = parseExportFormat(commandOptions.format);
+
+      if (format === "json") {
+        const [{ hosts }, { services }] = await Promise.all([
+          runtime.listHosts(),
+          runtime.listServices()
+        ]);
+        writeJson(stdout, { hosts, services });
+        return;
+      }
+
+      const { services } = await runtime.listServices();
+      writeCsv(stdout, SERVICE_EXPORT_FIELDS, services.map((service) => toServiceExportRow(service)));
     });
 
   program

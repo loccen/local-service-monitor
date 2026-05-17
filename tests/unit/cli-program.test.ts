@@ -1,9 +1,9 @@
 import { Writable } from "node:stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createProgram } from "../../src/cli/program.js";
-import type { RuntimeStatus } from "../../src/core/contracts.js";
+import type { RuntimeStatus, Service } from "../../src/core/contracts.js";
 import type { ManagedServiceOperationResult } from "../../src/mcp/contracts.js";
-import type { AgentStatusItem, LsmRuntimeOperations } from "../../src/server/runtime.js";
+import type { AgentStatusItem, HostListItem, LsmRuntimeOperations } from "../../src/server/runtime.js";
 
 class CaptureStream extends Writable {
   output = "";
@@ -31,6 +31,59 @@ function createRuntimeStatus(): RuntimeStatus {
     lastScanAt: null,
     runningScan: null,
     environmentChecks: []
+  };
+}
+
+function createService(overrides: Partial<Service> = {}): Service {
+  return {
+    id: "svc-1",
+    hostAddress: "127.0.0.1",
+    port: 3000,
+    protocol: "http",
+    url: "http://127.0.0.1:3000",
+    displayName: "本地面板",
+    statusCode: 200,
+    title: "控制台",
+    serverHeader: "vite",
+    serviceType: "vite",
+    confidence: 0.92,
+    evidence: "http-title",
+    sources: ["scan"],
+    bindAddress: "0.0.0.0",
+    processName: "node",
+    processCommand: "npm run dev",
+    processStartedAt: "2026-05-17T10:00:00.000Z",
+    iconUrl: null,
+    iconSource: "none",
+    firstSeen: "2026-05-17T09:00:00.000Z",
+    lastSeen: "2026-05-17T10:00:00.000Z",
+    lastOpenedAt: null,
+    lastStatus: "online",
+    managedBy: "scan",
+    projectPath: "/tmp/project-a",
+    serviceName: "frontend",
+    processId: 4321,
+    desiredPort: 3000,
+    healthCheckUrl: null,
+    ...overrides
+  };
+}
+
+function createHostListItem(overrides: Partial<HostListItem> = {}): HostListItem {
+  return {
+    address: "127.0.0.1",
+    hostname: "localhost",
+    aliases: [],
+    mac: null,
+    vendor: null,
+    osName: "macOS",
+    osVersion: "15.0",
+    sources: ["scan"],
+    lastStatus: "online",
+    firstSeen: "2026-05-17T09:00:00.000Z",
+    lastSeen: "2026-05-17T10:00:00.000Z",
+    services: [createService()],
+    ...overrides
   };
 }
 
@@ -121,6 +174,106 @@ function createRuntimeStub() {
 }
 
 describe("CLI 聚合命令", () => {
+  it("hosts 会复用 runtime.listHosts 输出稳定 JSON", async () => {
+    const runtime = createRuntimeStub();
+    const stdout = new CaptureStream();
+    const stderr = new CaptureStream();
+    runtime.listHosts.mockResolvedValue({
+      hosts: [createHostListItem()]
+    });
+    const program = createProgram({
+      runtime,
+      stdout,
+      stderr
+    });
+
+    await program.parseAsync(["node", "lsm", "hosts"]);
+
+    expect(runtime.listHosts).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(stdout.output)).toEqual({
+      hosts: [createHostListItem()]
+    });
+    expect(stderr.output).toBe("");
+  });
+
+  it("services 会复用 runtime.listServices 输出稳定 JSON", async () => {
+    const runtime = createRuntimeStub();
+    const stdout = new CaptureStream();
+    const stderr = new CaptureStream();
+    runtime.listServices.mockResolvedValue({
+      services: [createService()]
+    });
+    const program = createProgram({
+      runtime,
+      stdout,
+      stderr
+    });
+
+    await program.parseAsync(["node", "lsm", "services"]);
+
+    expect(runtime.listServices).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(stdout.output)).toEqual({
+      services: [createService()]
+    });
+    expect(stderr.output).toBe("");
+  });
+
+  it("export --format json 会同时导出 hosts 和 services", async () => {
+    const runtime = createRuntimeStub();
+    const stdout = new CaptureStream();
+    const stderr = new CaptureStream();
+    runtime.listHosts.mockResolvedValue({
+      hosts: [createHostListItem()]
+    });
+    runtime.listServices.mockResolvedValue({
+      services: [createService()]
+    });
+    const program = createProgram({
+      runtime,
+      stdout,
+      stderr
+    });
+
+    await program.parseAsync(["node", "lsm", "export", "--format", "json"]);
+
+    expect(runtime.listHosts).toHaveBeenCalledTimes(1);
+    expect(runtime.listServices).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(stdout.output)).toEqual({
+      hosts: [createHostListItem()],
+      services: [createService()]
+    });
+    expect(stderr.output).toBe("");
+  });
+
+  it("export --format csv 会导出服务维度 CSV", async () => {
+    const runtime = createRuntimeStub();
+    const stdout = new CaptureStream();
+    const stderr = new CaptureStream();
+    runtime.listServices.mockResolvedValue({
+      services: [
+        createService({
+          displayName: "前端, 控制台",
+          title: "控制台 \"首页\""
+        })
+      ]
+    });
+    const program = createProgram({
+      runtime,
+      stdout,
+      stderr
+    });
+
+    await program.parseAsync(["node", "lsm", "export", "--format", "csv"]);
+
+    expect(runtime.listHosts).not.toHaveBeenCalled();
+    expect(runtime.listServices).toHaveBeenCalledTimes(1);
+    expect(stdout.output).toBe(
+      "id,hostAddress,port,protocol,url,displayName,title,serviceType,statusCode,lastStatus,managedBy,serviceName,projectPath,processName,processId,firstSeen,lastSeen,lastOpenedAt\n" +
+      "svc-1,127.0.0.1,3000,http,http://127.0.0.1:3000,\"前端, 控制台\",\"控制台 \"\"首页\"\"\",vite,200,online,scan,frontend,/tmp/project-a,node,4321,2026-05-17T09:00:00.000Z,2026-05-17T10:00:00.000Z,\n"
+    );
+    expect(stderr.output).toBe("");
+  });
+
   it("service start 会把命令和服务元数据转成受管服务启动输入", async () => {
     const runtime = createRuntimeStub();
     const stdout = new CaptureStream();
