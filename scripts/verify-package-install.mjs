@@ -1,7 +1,7 @@
 import { access, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createServer as createNetServer } from "node:net";
 import { spawn } from "node:child_process";
 
@@ -86,6 +86,136 @@ async function fetchJson(url, attempts = 40) {
   }
 
   throw lastError ?? new Error(`请求 ${url} 失败。`);
+}
+
+async function fetchResponse(url, attempts = 40) {
+  let lastError = null;
+
+  for (let index = 0; index < attempts; index += 1) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      return response;
+    } catch (error) {
+      lastError = error;
+      await delay(250);
+    }
+  }
+
+  throw lastError ?? new Error(`请求 ${url} 失败。`);
+}
+
+async function importInstalledModule(installedPackageDir, relativePath) {
+  return import(pathToFileURL(resolve(installedPackageDir, relativePath)).href);
+}
+
+async function prepareLegacyRemoteIconSample(installedPackageDir, rootDir) {
+  const [{ openSqliteDataStore }, { createRuntimePaths }] = await Promise.all([
+    importInstalledModule(installedPackageDir, "dist/db/index.js"),
+    importInstalledModule(installedPackageDir, "dist/core/paths.js")
+  ]);
+  const paths = createRuntimePaths(rootDir);
+  const assetId = "install-existing-auto-icon";
+  const remoteIconUrl = "http://127.0.0.1:9/history-favicon.ico";
+  const assetPath = resolve(paths.iconsDir, "install-existing-auto-icon.png");
+  const expectedIconUrl = `/api/icon-assets/${assetId}/content`;
+
+  await writeFile(assetPath, "installed-icon-asset", "utf8");
+
+  const store = openSqliteDataStore({ rootDir });
+
+  try {
+    store.repositories.hosts.upsertDiscoveredHost({
+      address: "127.0.0.1",
+      hostname: "localhost",
+      aliases: ["localhost"],
+      mac: null,
+      vendor: null,
+      osName: null,
+      osVersion: null,
+      sources: ["verify-package-install"],
+      lastStatus: "online",
+      firstSeen: "2026-05-17T10:00:00.000Z",
+      lastSeen: "2026-05-17T10:00:00.000Z"
+    });
+    store.repositories.services.upsertDiscoveredService({
+      id: "verify-remote-icon-service",
+      hostAddress: "127.0.0.1",
+      port: 4311,
+      protocol: "http",
+      url: "http://127.0.0.1:4311",
+      displayName: "安装验收图标服务",
+      statusCode: 200,
+      title: "安装验收图标服务",
+      serverHeader: "verify",
+      serviceType: "verify-http",
+      confidence: 100,
+      evidence: "verify-package-install",
+      sources: ["verify-package-install"],
+      bindAddress: "127.0.0.1",
+      processName: "node",
+      processCommand: "node verify",
+      processStartedAt: "2026-05-17T10:00:00.000Z",
+      iconUrl: remoteIconUrl,
+      iconSource: "auto",
+      firstSeen: "2026-05-17T10:00:00.000Z",
+      lastSeen: "2026-05-17T10:00:00.000Z",
+      lastOpenedAt: null,
+      lastStatus: "online",
+      managedBy: "scan",
+      projectPath: null,
+      serviceName: null,
+      processId: 1234,
+      desiredPort: 4311,
+      healthCheckUrl: null
+    });
+    store.repositories.iconAssets.save({
+      id: assetId,
+      serviceId: "verify-remote-icon-service",
+      source: "auto-favicon",
+      sourceUrl: remoteIconUrl,
+      localPath: assetPath,
+      mimeType: "image/png",
+      hash: "install-existing-auto-icon-hash",
+      createdAt: "2026-05-17T10:00:00.000Z"
+    });
+  } finally {
+    store.close();
+  }
+
+  return {
+    assetId,
+    expectedIconUrl,
+    serviceId: "verify-remote-icon-service"
+  };
+}
+
+async function waitForServiceIconRewrite(installedPackageDir, rootDir, serviceId, expectedIconUrl, attempts = 40) {
+  const { openSqliteDataStore } = await importInstalledModule(installedPackageDir, "dist/db/index.js");
+  let lastIconUrl = null;
+
+  for (let index = 0; index < attempts; index += 1) {
+    const store = openSqliteDataStore({ rootDir });
+
+    try {
+      lastIconUrl = store.repositories.services.get(serviceId)?.iconUrl ?? null;
+      if (lastIconUrl === expectedIconUrl) {
+        return {
+          iconUrl: lastIconUrl
+        };
+      }
+    } finally {
+      store.close();
+    }
+
+    await delay(250);
+  }
+
+  throw new Error(
+    `启动后未观察到图标回写，serviceId=${serviceId} current=${String(lastIconUrl)} expected=${expectedIconUrl}`
+  );
 }
 
 async function verifyMcp(command, env, cwd) {
@@ -210,17 +340,32 @@ async function main() {
       env
     });
     const doctorJson = JSON.parse(doctor.stdout);
+    const iconSample = await prepareLegacyRemoteIconSample(installedPackageDir, runRoot);
     const servePort = await reservePort();
     const serve = spawn("lsm", ["serve", "--host", "127.0.0.1", "--port", String(servePort)], {
       cwd: runRoot,
       env,
       stdio: ["ignore", "pipe", "pipe"]
     });
+    let serveStdout = "";
+    serve.stdout.on("data", (chunk) => {
+      serveStdout += chunk.toString("utf8");
+    });
     let serveStderr = "";
     serve.stderr.on("data", (chunk) => {
       serveStderr += chunk.toString("utf8");
     });
 
+    await fetchResponse(`http://127.0.0.1:${servePort}/api/health`);
+    const iconWarmup = await waitForServiceIconRewrite(
+      installedPackageDir,
+      runRoot,
+      iconSample.serviceId,
+      iconSample.expectedIconUrl
+    );
+    const iconContentResponse = await fetchResponse(
+      `http://127.0.0.1:${servePort}${iconSample.expectedIconUrl}`
+    );
     const runtimeStatus = await fetchJson(`http://127.0.0.1:${servePort}/api/runtime/status`);
     const groups = await fetchJson(`http://127.0.0.1:${servePort}/api/groups`);
     serve.kill("SIGTERM");
@@ -250,6 +395,13 @@ async function main() {
       },
       serve: {
         command: `lsm serve --host 127.0.0.1 --port ${servePort}`,
+        iconWarmup: {
+          serviceId: iconSample.serviceId,
+          expectedIconUrl: iconSample.expectedIconUrl,
+          actualIconUrl: iconWarmup.iconUrl,
+          contentType: iconContentResponse.headers.get("content-type"),
+          contentBody: Buffer.from(await iconContentResponse.arrayBuffer()).toString("utf8")
+        },
         runtimeStatus,
         groupsCount: Array.isArray(groups)
           ? groups.length
@@ -257,6 +409,7 @@ async function main() {
             ? groups.groups.length
             : null,
         groupsResponse: groups,
+        stdout: serveStdout.trim(),
         stderr: serveStderr.trim()
       },
       mcp: {
