@@ -138,3 +138,19 @@
   - 扫描链路更深的刷新模式和取消深化仍未实现
   - 完全不带 `http/web` 语义的自定义 mDNS 面板类型仍不会自动纳入
   - `export --format csv` 当前只导出服务维度
+
+## 2026-05-17T11:10:00+08:00 后台扫描调度与界面轮询生效
+
+- 动作：合并后台扫描调度子任务，并在主线补前端轮询对 `uiRefreshIntervalSeconds` 的实际生效
+- 结果：
+  - `src/server/background-scan-scheduler.ts` 新增后台扫描调度器
+  - `lsm serve` 启动后会创建调度器，关闭时停止调度器
+  - 调度器按 `quickScanIntervalSeconds` 递归触发后台扫描；空库时跑 `quick`，有历史服务时跑 `refresh`
+  - 已有 `running` / `pending` 扫描时会跳过，不继续堆积任务
+  - 前端各页轮询已改为读取 `GET /api/config` 返回的 `uiRefreshIntervalSeconds`
+  - 主线已通过 `npm run typecheck`、`npm test`、`npm run build`、`node dist/cli/bin/lsm.js doctor`、`node dist/mcp/bin/lsm-mcp.js initialize`、`node dist/mcp/bin/lsm-mcp.js tools/list`
+  - 额外补了隔离 root 的后台调度 smoke，已看到真实 `quick` 扫描记录和“scan-running”跳过日志
+- 遗留：
+  - 配置刚改完时，后台调度不会立刻重排已挂起 timer
+  - 长期残留 `pending` 记录时，还没有僵尸任务清理策略
+  - 前端这轮只做了 `uiRefreshIntervalSeconds` 的代码接通和构建验证，没有单独做浏览器侧轮询节奏测时

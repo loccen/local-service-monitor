@@ -43,6 +43,10 @@
     - `lsm hosts`、`lsm services` 可输出当前发现结果 JSON
     - `lsm export --format json` 可同时导出 hosts 与 services
     - `lsm export --format csv` 可导出服务维度 CSV
+  - 配置生效链路：
+    - `lsm serve` 已按 `quickScanIntervalSeconds` 触发后台扫描调度
+    - 已验证后台调度会在已有 `running` 扫描时跳过，不会继续堆积任务
+    - Web 轮询已经改成读取 `uiRefreshIntervalSeconds`，不再统一写死 30 秒
   - 分组页页面动作：成员添加 / 移除、图标上传 / 自动图标切回
   - Agent 服务页页面动作：登记表单、`release`、`claim existing service`、登记后自动启动再 `release`
   - 服务记录里的自动图标已能回到 `/api/icon-assets/<id>/content`
@@ -51,6 +55,8 @@
 ## 还没做完
 
 - 扫描链路更深的刷新模式和取消深化还没做。
+  - 配置刚改完时，后台调度不会立刻重排已挂起 timer
+  - 长期残留 `pending` 记录时，还没有僵尸任务清理策略
 - 完全不带 `http/web` 语义的自定义 mDNS 面板类型当前仍不会自动纳入。
 
 ## 下一个 agent 先做什么
@@ -58,6 +64,7 @@
 - 不要回到已经完成的图标治理、设置页和基础 CLI 导出，先做扫描控制深化。
 - 建议顺序：
   - 先补扫描链路更深的刷新模式 / 更细粒度取消
+    - 优先处理 timer 立即重排与僵尸 pending 清理
   - 再评估是否需要为完全自定义的 mDNS 面板类型补可配置纳入策略
 
 ## 先看哪些文件
@@ -88,3 +95,4 @@
 - 服务启动 warmup 和用户首次访问 `/api/runtime/status` 仍可能并发各跑一次治理；当前实现是幂等的，但后续如果继续改图标链路，要保留这个前提。
 - 当前 mDNS 筛选策略是刻意保守的；如果后续要纳入更多自定义 service type，要明确避免把明显非 Web 的广播类型扫进来。
 - `export --format csv` 当前只做服务维度导出；如果后续文档明确 hosts 维度 CSV 或筛选参数，再继续扩。
+- `uiRefreshIntervalSeconds` 现在已经接进前端轮询，但这轮只做了代码级接通和构建验证，没有单独量化一轮“1 秒轮询”的浏览器侧时间测量。

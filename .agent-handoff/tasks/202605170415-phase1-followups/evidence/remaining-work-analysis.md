@@ -51,16 +51,22 @@
   - 已补 `lsm services`
   - 已补 `lsm export --format json`
   - 已补 `lsm export --format csv`
+- 调度与轮询：
+  - `lsm serve` 已补后台扫描调度，按 `quickScanIntervalSeconds` 触发 `quick` / `refresh`
+  - Web UI 轮询已接入 `uiRefreshIntervalSeconds`
 
 ## 还没做完的事
 
 ### 1. 扫描链路深化
 
 - 扫描页展示已经到位，但底层扫描链路仍有后续空间
+- 配置刚改完时，后台调度不会立刻重排已挂起 timer
+- 长期残留 `pending` 记录时，还没有僵尸任务清理策略
 - `dns-sd` 当前已经扩到 `_http-alt._tcp` 和 `_services._dns-sd._udp` 枚举，但完全不带 `http/web` 语义的自定义面板类型仍不会自动纳入
 - `refresh`、取消粒度和更细的进度反馈仍可继续增强
 
 ## 推荐顺序
 
 1. 先补扫描链路更深的刷新模式 / 更细粒度取消
+   先处理 timer 立即重排和僵尸 pending 清理
 2. 再评估是否需要为完全自定义的 mDNS 面板类型补可配置纳入策略

@@ -5,7 +5,7 @@
 ## 构建与测试
 
 - `npm test`
-  - 结果：通过，当前为 `16` 个测试文件、`51` 个用例。
+  - 结果：通过，当前为 `16` 个测试文件、`56` 个用例。
 - `npm run typecheck`
   - 结果：通过。
 - `npm run build`
@@ -31,6 +31,7 @@
   - 结果：已具备顺带触发图标 reconcile 的入口；单个历史 remote icon 拉取失败不会再让整体状态读取失败。
 - `lsm serve`
   - 结果：启动成功后会后台执行一次图标治理 / 轻量检测，不再依赖首个 `/api/runtime/status` 请求。
+  - 结果：已具备后台扫描调度；在隔离 root 下把 `quickScanIntervalSeconds=1` 后，`lsm serve` 会生成后台 `quick` 扫描记录，并在已有 `running` 扫描时跳过下一轮。
 
 ## MCP
 
@@ -63,11 +64,12 @@
   - 结果：通过页面完成登记表单提交、`release`、`claim existing service`、登记后自动启动再 `release`。
 - 设置页真实链路
   - 结果：通过，顶栏“配置”按钮可进入 `/settings`，页面可展示并保存当前扫描配置与 `nmap` 检测状态。
+  - 说明：代码层已把 `uiRefreshIntervalSeconds` 接到页面轮询，已通过 `typecheck` / `build`，但这轮没有单独做浏览器侧轮询节奏测时。
 
 ## 扫描识别与发现
 
 - `node dist/cli/bin/lsm.js scan --mode quick --target 127.0.0.1/32 --ports 4310`
-  - 结果：通过，实际返回 `backendUsed=nmap`，并生成 `scanRunId=scan-20260517-013354516`。
+  - 结果：通过，实际返回 `backendUsed=nmap`，并生成 `scanRunId=scan-20260517-024722288`。
 - `tests/integration/service-detection-regression.test.ts`
   - 结果：通过。
 - 半真实探测 `createServerApp + probeServiceEndpoint`
