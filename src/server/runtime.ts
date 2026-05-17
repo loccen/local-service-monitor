@@ -96,6 +96,13 @@ export interface CreateScanTaskResult {
   scan: ScanRun;
 }
 
+export interface BackgroundScanDispatchResult {
+  action: "started" | "skipped";
+  mode?: ScanMode;
+  reason?: "scan-running" | "scan-pending";
+  scanId?: string;
+}
+
 export interface ListScansResult {
   currentScan: ScanRun | null;
   queue: ScanRun[];
@@ -224,6 +231,10 @@ interface ActiveScanTask {
   promise: Promise<void>;
 }
 
+export interface LsmRuntimeDependencies {
+  scanExecutor?: typeof runScan;
+}
+
 function toMcpSummary(record: McpCallRecord): McpCallSummary {
   return {
     id: record.id,
@@ -291,6 +302,10 @@ function pickCurrentScan(scans: ScanRun[]): ScanRun | null {
   return scans.find((scan) => scan.status === "running")
     ?? scans.find((scan) => scan.status === "pending")
     ?? null;
+}
+
+function decideBackgroundScanMode(services: Service[]): ScanMode {
+  return services.length > 0 ? "refresh" : "quick";
 }
 
 function buildHostServices(services: Service[]): Map<string, Service[]> {
@@ -367,8 +382,14 @@ function createRestAgentContext() {
 
 export class LsmRuntime implements LsmRuntimeOperations {
   private readonly activeScans = new Map<string, ActiveScanTask>();
+  private readonly scanExecutor: typeof runScan;
 
-  constructor(private readonly rootDir = process.cwd()) {}
+  constructor(
+    private readonly rootDir = process.cwd(),
+    dependencies: LsmRuntimeDependencies = {}
+  ) {
+    this.scanExecutor = dependencies.scanExecutor ?? runScan;
+  }
 
   async getRuntimeStatus() {
     return buildRuntimeStatus(this.rootDir);
@@ -1005,7 +1026,7 @@ export class LsmRuntime implements LsmRuntimeOperations {
   }
 
   async runScan(input: CreateScanTaskInput): Promise<ScanExecutionResult> {
-    return runScan({
+    return this.scanExecutor({
       rootDir: this.rootDir,
       mode: input.mode,
       scannerPreference: input.scannerPreference,
@@ -1021,7 +1042,7 @@ export class LsmRuntime implements LsmRuntimeOperations {
     try {
       const scan = store.repositories.scanRuns.save(createQueuedScanRun(scanId, input));
       const controller = new AbortController();
-      const promise = runScan({
+      const promise = this.scanExecutor({
         rootDir: this.rootDir,
         scanRunId: scanId,
         mode: input.mode,
@@ -1048,6 +1069,41 @@ export class LsmRuntime implements LsmRuntimeOperations {
     } finally {
       store.close();
     }
+  }
+
+  async scheduleBackgroundScan(): Promise<BackgroundScanDispatchResult> {
+    const store = openSqliteDataStore({ rootDir: this.rootDir });
+    let mode: ScanMode;
+
+    try {
+      const currentScan = pickCurrentScan(store.repositories.scanRuns.list(20));
+
+      if (currentScan?.status === "running") {
+        return {
+          action: "skipped",
+          reason: "scan-running"
+        };
+      }
+
+      if (currentScan?.status === "pending") {
+        return {
+          action: "skipped",
+          reason: "scan-pending"
+        };
+      }
+
+      mode = decideBackgroundScanMode(store.repositories.services.list());
+    } finally {
+      store.close();
+    }
+
+    const result = await this.createScanTask({ mode });
+
+    return {
+      action: "started",
+      mode,
+      scanId: result.scanId
+    };
   }
 
   async getScan(scanId: string): Promise<ScanRun | null> {

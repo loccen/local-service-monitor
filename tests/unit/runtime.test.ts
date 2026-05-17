@@ -2,10 +2,11 @@ import { createServer } from "node:http";
 import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Host, ManagedService, ScanRun, Service } from "../../src/core/contracts.js";
 import { openSqliteDataStore } from "../../src/db/index.js";
 import { LsmRuntime } from "../../src/server/runtime.js";
+import type { ScanExecutionResult, ScanRequest } from "../../src/scanners/contracts.js";
 
 const tempRoots: string[] = [];
 const tempServers: Array<ReturnType<typeof createServer>> = [];
@@ -164,6 +165,24 @@ function createScanRun(overrides: Partial<ScanRun> = {}): ScanRun {
     },
     errorMessage: null,
     ...overrides
+  };
+}
+
+function createMockScanExecution(request: ScanRequest): ScanExecutionResult {
+  return {
+    backendUsed: "builtin",
+    fallbackReason: null,
+    ports: request.ports ?? [],
+    run: createScanRun({
+      id: request.scanRunId ?? "scan-mock",
+      mode: request.mode,
+      status: "completed",
+      currentPhase: "persist-results",
+      finishedAt: "2026-05-17T09:20:18.000Z"
+    }),
+    services: [],
+    hosts: [],
+    targetCidrs: request.targetCidrs ?? ["127.0.0.1/32"]
   };
 }
 
@@ -445,5 +464,89 @@ describe("运行时写接口", () => {
       "scan-failed",
       "scan-completed"
     ]);
+  });
+
+  it("后台调度在没有历史服务时会发起 quick 扫描", async () => {
+    const rootDir = await createTempRoot();
+    const scanExecutor = vi.fn(async (request: ScanRequest) => createMockScanExecution(request));
+    const runtime = new LsmRuntime(rootDir, {
+      scanExecutor
+    });
+
+    const result = await runtime.scheduleBackgroundScan();
+
+    expect(result).toMatchObject({
+      action: "started",
+      mode: "quick"
+    });
+    expect(scanExecutor).toHaveBeenCalledTimes(1);
+    expect(scanExecutor.mock.calls[0]?.[0]).toMatchObject({
+      mode: "quick"
+    });
+  });
+
+  it("后台调度在已有发现记录时会发起 refresh 扫描", async () => {
+    const rootDir = await createTempRoot();
+    const store = openSqliteDataStore({ rootDir });
+
+    try {
+      store.repositories.hosts.upsertDiscoveredHost(createHost());
+      store.repositories.services.upsertDiscoveredService(
+        createManagedMirrorService({
+          id: "service-refresh",
+          managedBy: "scan",
+          serviceName: null
+        })
+      );
+    } finally {
+      store.close();
+    }
+
+    const scanExecutor = vi.fn(async (request: ScanRequest) => createMockScanExecution(request));
+    const runtime = new LsmRuntime(rootDir, {
+      scanExecutor
+    });
+
+    const result = await runtime.scheduleBackgroundScan();
+
+    expect(result).toMatchObject({
+      action: "started",
+      mode: "refresh"
+    });
+    expect(scanExecutor).toHaveBeenCalledTimes(1);
+    expect(scanExecutor.mock.calls[0]?.[0]).toMatchObject({
+      mode: "refresh"
+    });
+  });
+
+  it("后台调度在已有运行中扫描时会跳过，不再追加任务", async () => {
+    const rootDir = await createTempRoot();
+    const store = openSqliteDataStore({ rootDir });
+
+    try {
+      store.repositories.scanRuns.save(
+        createScanRun({
+          id: "scan-running-background",
+          status: "running",
+          currentPhase: "scan-ports",
+          finishedAt: null
+        })
+      );
+    } finally {
+      store.close();
+    }
+
+    const scanExecutor = vi.fn(async (request: ScanRequest) => createMockScanExecution(request));
+    const runtime = new LsmRuntime(rootDir, {
+      scanExecutor
+    });
+
+    const result = await runtime.scheduleBackgroundScan();
+
+    expect(result).toEqual({
+      action: "skipped",
+      reason: "scan-running"
+    });
+    expect(scanExecutor).not.toHaveBeenCalled();
   });
 });

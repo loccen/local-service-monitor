@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { LsmRuntimeOperations } from "../../src/server/runtime.js";
 import { startServer } from "../../src/server/index.js";
 
 const tempRoots: string[] = [];
@@ -68,5 +69,67 @@ describe("服务启动轻量检测", () => {
     const server = result as HttpServer;
     tempServers.push(server);
     deferred.resolve();
+  });
+
+  it("startServer 会启动并在关闭时停止后台扫描调度器", async () => {
+    const rootDir = await createTempRoot();
+    const scheduler = {
+      start: vi.fn(),
+      stop: vi.fn()
+    };
+
+    const server = await startServer({
+      host: "127.0.0.1",
+      port: 0,
+      rootDir,
+      schedulerFactory: () => scheduler
+    });
+
+    expect(scheduler.start).toHaveBeenCalledTimes(1);
+
+    await new Promise<void>((resolvePromise, reject) => {
+      server.close((error) => (error ? reject(error) : resolvePromise()));
+    });
+
+    expect(scheduler.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("startServer 会按 quickScanIntervalSeconds 触发后台扫描", async () => {
+    const rootDir = await createTempRoot();
+    const scheduleBackgroundScan = vi.fn().mockResolvedValue({
+      action: "started",
+      mode: "quick",
+      scanId: "scan-background-1"
+    });
+    const runtime = {
+      getConfig: vi.fn().mockResolvedValue({
+        quickScanIntervalSeconds: 1
+      }),
+      scheduleBackgroundScan
+    } as unknown as LsmRuntimeOperations & {
+      getConfig: () => Promise<{ quickScanIntervalSeconds: number }>;
+      scheduleBackgroundScan: () => Promise<{
+        action: "started" | "skipped";
+        mode?: "quick" | "refresh" | "full";
+        reason?: string;
+        scanId?: string;
+      }>;
+    };
+
+    const server = await startServer({
+      host: "127.0.0.1",
+      port: 0,
+      rootDir,
+      runtime,
+      startupWarmup: vi.fn(async () => undefined)
+    });
+    tempServers.push(server);
+
+    await vi.waitFor(() => {
+      expect(scheduleBackgroundScan).toHaveBeenCalledTimes(1);
+    }, {
+      timeout: 2_500,
+      interval: 50
+    });
   });
 });
