@@ -97,3 +97,16 @@
 - 遗留：
   - 扫描页当前 visual QA 参考图是实现基线，不是历史原型图；后续如果补正式设计稿，需要替换参考图
   - 扫描链路底层仍待继续做 `dns-sd` 扩展类型、刷新模式和更细粒度取消
+
+## 2026-05-17T10:05:00+08:00 启动时图标治理与安装验收补强
+
+- 动作：补 `lsm serve` 启动成功后的后台 warmup，让服务启动时就执行图标治理 / 轻量检测；同时增强安装验收脚本，验证历史 remote icon 在安装后的服务启动后即可回写成 `/api/icon-assets/<id>/content`
+- 结果：
+  - `src/server/index.ts` 新增启动后异步 warmup 触发，不阻塞监听
+  - `src/install/index.ts` 抽出 `warmupRuntimeState()`，让启动链路与 `buildRuntimeStatus()` 共用同一套轻量治理
+  - `scripts/verify-package-install.mjs` 现在会准备历史 remote icon + 已落库 `IconAsset` 样本，并验证安装后的 `lsm serve` 启动即可回写和读取图标内容
+  - 新增 `tests/unit/server-startup.test.ts` 与 `tests/integration/server-startup.test.ts`
+  - 主线已通过 `npm test`、`npm run typecheck`、`npm run build`、`node dist/cli/bin/lsm.js doctor`、`node dist/mcp/bin/lsm-mcp.js initialize`、`node dist/mcp/bin/lsm-mcp.js tools/list`、`npm run verify:package-install`
+- 遗留：
+  - 启动 warmup 和首个 `/api/runtime/status` 仍可能并发各跑一次治理；当前实现依赖图标治理幂等性
+  - 接下来的主缺口已经切到 `dns-sd` 扩展类型、刷新模式和更细粒度取消

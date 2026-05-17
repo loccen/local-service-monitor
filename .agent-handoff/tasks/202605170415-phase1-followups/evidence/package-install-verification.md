@@ -4,7 +4,7 @@
 
 - 目标：验证 npm 发布产物能完成 `npm pack`、隔离式全局安装、`lsm doctor`、`lsm serve` 和 `lsm-mcp` 基本握手。
 - 时间：`2026-05-17`
-- 执行位置：`/Users/loccen/Documents/local-service-monitor-wt-install`
+- 执行位置：`/Users/loccen/Documents/local-service-monitor`
 
 ## 先发现的问题
 
@@ -21,6 +21,8 @@
 - `scripts/verify-package-install.mjs`
   - 自动执行 `npm run build`、`npm pack --json`、`npm install -g --prefix <temp>`。
   - 用安装后的 `lsm` 实测 `doctor` 和 `serve`。
+  - 在安装后的 `run-root` 里预置“历史 remote icon + 已落库 IconAsset”样本。
+  - 验证安装后的 `lsm serve` 启动即会把 `Service.iconUrl` 回写成 `/api/icon-assets/<id>/content`，并能读到本地图标内容。
   - 用安装后的 `lsm-mcp` 实测 `initialize` / `tools/list`。
   - 把结果写到 `package-install-report.json`。
 
@@ -32,18 +34,21 @@
 
 - `npm pack --json`
   - 通过。
-  - 新 tarball 大小：`188334` bytes。
-  - 解包大小：`753397` bytes。
+  - 新 tarball 大小：`219978` bytes。
+  - 解包大小：`928044` bytes。
 - `npm install -g --prefix <temp> <tgz>`
   - 通过。
-  - 安装输出：`added 77 packages in 885ms`
+  - 安装输出：`added 77 packages in 791ms`
 - `lsm doctor`
   - 通过。
   - 返回 `data-dir`、`nmap`、`node`、`npm` 四项环境检查，均为 `available=true`。
-- `lsm serve --host 127.0.0.1 --port 60121`
+- `lsm serve --host 127.0.0.1 --port 65137`
   - 通过。
+  - 启动日志包含“启动轻量检测完成”。
   - `GET /api/runtime/status` 返回正常。
   - `GET /api/groups` 返回 `{ "groups": [] }`。
+  - 预置的历史 remote icon 服务已回写成 `/api/icon-assets/install-existing-auto-icon/content`。
+  - 对应图标内容接口返回 `installed-icon-asset`。
 - `lsm-mcp`
   - 通过。
   - `initialize` 返回 `serverInfo.name = "lsm-mcp"`、`version = "0.1.0"`。

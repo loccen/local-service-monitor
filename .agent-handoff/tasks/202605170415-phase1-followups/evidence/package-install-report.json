@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2026-05-17T00:12:03.210Z",
+  "generatedAt": "2026-05-17T02:01:59.645Z",
   "tarball": {
     "filename": "local-service-monitor-0.1.0.tgz",
-    "size": 212049,
-    "unpackedSize": 886568,
-    "entryCount": 119
+    "size": 219978,
+    "unpackedSize": 928044,
+    "entryCount": 122
   },
   "install": {
-    "command": "npm install -g --prefix /var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-iW6Mcq/prefix /Users/loccen/Documents/local-service-monitor/local-service-monitor-0.1.0.tgz",
-    "stdout": "added 77 packages in 768ms",
+    "command": "npm install -g --prefix /var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-M53Iqv/prefix /Users/loccen/Documents/local-service-monitor/local-service-monitor-0.1.0.tgz",
+    "stdout": "added 77 packages in 791ms",
     "stderr": "",
-    "installedPackageDir": "/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-iW6Mcq/prefix/lib/node_modules/local-service-monitor",
+    "installedPackageDir": "/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-M53Iqv/prefix/lib/node_modules/local-service-monitor",
     "sqlitePresent": true,
     "legacyChecksPresent": false
   },
   "doctor": {
     "command": "lsm doctor",
-    "rootDir": "/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-iW6Mcq/run-root",
+    "rootDir": "/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-M53Iqv/run-root",
     "result": {
       "activeCidr": "127.0.0.1/32",
       "backendPreference": "auto",
@@ -28,9 +28,9 @@
           "dependencyName": "dataDir",
           "available": true,
           "version": null,
-          "executablePath": "/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-iW6Mcq/run-root/.data",
+          "executablePath": "/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-M53Iqv/run-root/.data",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T00:12:02.569Z"
+          "checkedAt": "2026-05-17T02:01:58.954Z"
         },
         {
           "id": "nmap",
@@ -39,7 +39,7 @@
           "version": "Nmap version 7.99 ( https://nmap.org )",
           "executablePath": "/opt/homebrew/bin/nmap",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T00:12:02.569Z"
+          "checkedAt": "2026-05-17T02:01:58.954Z"
         },
         {
           "id": "node",
@@ -48,7 +48,7 @@
           "version": "v22.14.0",
           "executablePath": "/Users/loccen/.nvm/versions/node/v22.14.0/bin/node",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T00:12:02.569Z"
+          "checkedAt": "2026-05-17T02:01:58.954Z"
         },
         {
           "id": "npm",
@@ -57,13 +57,20 @@
           "version": "10.9.2",
           "executablePath": "npm",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T00:12:02.569Z"
+          "checkedAt": "2026-05-17T02:01:58.954Z"
         }
       ]
     }
   },
   "serve": {
-    "command": "lsm serve --host 127.0.0.1 --port 59412",
+    "command": "lsm serve --host 127.0.0.1 --port 65137",
+    "iconWarmup": {
+      "serviceId": "verify-remote-icon-service",
+      "expectedIconUrl": "/api/icon-assets/install-existing-auto-icon/content",
+      "actualIconUrl": "/api/icon-assets/install-existing-auto-icon/content",
+      "contentType": "image/png",
+      "contentBody": "installed-icon-asset"
+    },
     "runtimeStatus": {
       "activeCidr": "127.0.0.1/32",
       "backendPreference": "auto",
@@ -75,9 +82,9 @@
           "dependencyName": "dataDir",
           "available": true,
           "version": null,
-          "executablePath": "/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-iW6Mcq/run-root/.data",
+          "executablePath": "/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-M53Iqv/run-root/.data",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T00:12:02.914Z"
+          "checkedAt": "2026-05-17T02:01:59.322Z"
         },
         {
           "id": "nmap",
@@ -86,7 +93,7 @@
           "version": "Nmap version 7.99 ( https://nmap.org )",
           "executablePath": "/opt/homebrew/bin/nmap",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T00:12:02.914Z"
+          "checkedAt": "2026-05-17T02:01:59.322Z"
         },
         {
           "id": "node",
@@ -95,7 +102,7 @@
           "version": "v22.14.0",
           "executablePath": "/Users/loccen/.nvm/versions/node/v22.14.0/bin/node",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T00:12:02.914Z"
+          "checkedAt": "2026-05-17T02:01:59.322Z"
         },
         {
           "id": "npm",
@@ -104,7 +111,7 @@
           "version": "10.9.2",
           "executablePath": "npm",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T00:12:02.914Z"
+          "checkedAt": "2026-05-17T02:01:59.322Z"
         }
       ]
     },
@@ -112,7 +119,8 @@
     "groupsResponse": {
       "groups": []
     },
-    "stderr": "(node:59881) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    "stdout": "[server] 服务已启动 {\"host\":\"127.0.0.1\",\"port\":65137}\n[server] 启动轻量检测完成 {\"rootDir\":\"/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-M53Iqv/run-root\"}",
+    "stderr": "(node:88092) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
   },
   "mcp": {
     "command": "lsm-mcp",
@@ -131,6 +139,6 @@
       }
     },
     "toolsCount": 11,
-    "stderr": "(node:59932) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    "stderr": "(node:88190) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
   }
 }

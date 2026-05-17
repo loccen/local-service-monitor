@@ -5,7 +5,7 @@
 ## 构建与测试
 
 - `npm test`
-  - 结果：通过，当前为 `14` 个测试文件、`42` 个用例。
+  - 结果：通过，当前为 `16` 个测试文件、`44` 个用例。
 - `npm run typecheck`
   - 结果：通过。
 - `npm run build`
@@ -18,8 +18,11 @@
 - `npm run verify:package-install -- --report .agent-handoff/tasks/202605170415-phase1-followups/evidence/package-install-report.json`
   - 结果：通过，覆盖 `npm pack`、隔离式全局安装、安装后的 `lsm doctor`、`lsm serve`、`lsm-mcp` smoke。
   - 额外确认：安装后的包目录 `sqlitePresent=true`、`legacyChecksPresent=false`。
+  - 额外确认：安装后的 `lsm serve` 启动即可把历史 remote icon 服务回写为 `/api/icon-assets/install-existing-auto-icon/content`，且内容接口返回 `installed-icon-asset`。
 - `buildRuntimeStatus`
   - 结果：已具备顺带触发图标 reconcile 的入口；单个历史 remote icon 拉取失败不会再让整体状态读取失败。
+- `lsm serve`
+  - 结果：启动成功后会后台执行一次图标治理 / 轻量检测，不再依赖首个 `/api/runtime/status` 请求。
 
 ## MCP
 
@@ -79,6 +82,5 @@
 
 ## 已知限制
 
-- 图标正式链路已经打通，但旧图标清理、去重策略和历史 remote icon 迁入还没做完。
 - `dns-sd` 当前仍只覆盖 `_http._tcp` / `_https._tcp`，还没有扩到更多 Web 相关类型。
 - 刷新模式和更细粒度取消还没做。

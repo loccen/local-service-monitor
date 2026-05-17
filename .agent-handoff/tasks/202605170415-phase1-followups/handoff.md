@@ -2,7 +2,7 @@
 
 ## 已验证基线
 
-- `main` 当前已合入六块主线改动：
+- `main` 当前已合入七块主线改动：
   - REST 详情与写接口
   - 前端真实 API 接入
   - 扫描页真实 API 接入与 `/api/scans` 聚合接口
@@ -21,6 +21,10 @@
   - `src/web/visual-qa/agent-services/visual-qa-report.json`
   - `src/web/visual-qa/scans/visual-qa-report.json`
 - 已实测通过：
+  - 服务启动链路：
+    - `lsm serve` 启动成功后会后台执行一次图标治理 / 轻量检测
+    - 安装后的 `lsm serve` 启动即可把历史 remote icon 回写成 `/api/icon-assets/<id>/content`
+    - 已验证该内容接口可直接读到已落库图标文件
   - 扫描页真实链路：
     - `/api/scans` 可返回当前任务、队列和最近任务
     - `ScansPage` 已显示当前任务摘要、队列、最近任务、失败原因和主机 / 服务计数
@@ -32,17 +36,15 @@
 
 ## 还没做完
 
-- 旧图标清理、去重策略、历史 remote icon 迁入还没做。
 - `dns-sd` 还没扩到更多服务类型。
 - 刷新模式和更细粒度取消仍未实现。
 
 ## 下一个 agent 先做什么
 
-- 先补图标资产治理，不要先回到页面交互。
+- 不要回到已经完成的图标治理，先做扫描深化。
 - 建议顺序：
-  - 处理 `icon_assets` 的历史 remote icon 迁入
-  - 明确旧图标清理与哈希去重策略
-  - 然后再补 `dns-sd` 扩展类型，以及刷新模式 / 更细粒度取消
+  - 先补 `dns-sd` 扩展类型
+  - 再补刷新模式 / 更细粒度取消
 
 ## 先看哪些文件
 
@@ -64,4 +66,4 @@
 
 - 当前 visual QA 已经通过，但 `ui-spec` 的 bbox 与绝对像素阈值已经按 live 数据页校准，不要直接退回旧估算值。
 - `node:sqlite` 的 experimental warning 仍会出现，不要把它误判成新的失败。
-- 图标链路虽然已进入 `IconAsset`，但资产治理还没做完，不能把这一块说成完全结束。
+- 服务启动 warmup 和用户首次访问 `/api/runtime/status` 仍可能并发各跑一次治理；当前实现是幂等的，但后续如果继续改图标链路，要保留这个前提。

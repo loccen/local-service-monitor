@@ -112,5 +112,4 @@ node --input-type=module ...Playwright agent-services 登记后自动启动再 r
 
 ## 已知限制
 
-- 图标正式链路已打通，但旧图标清理、去重策略和历史 remote icon 迁入还没做
 - Agent 服务页的 claim / release 已可用，但更深的管理引导和筛选文案还没收细

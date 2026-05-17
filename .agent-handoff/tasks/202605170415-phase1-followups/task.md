@@ -2,7 +2,7 @@
 
 - Task ID: `202605170415-phase1-followups`
 - Created At: `2026-05-17T04:19:13+08:00`
-- Updated At: `2026-05-17T09:45:00+08:00`
+- Updated At: `2026-05-17T10:05:00+08:00`
 - Status: `handoff-ready`
 
 ## 目标
@@ -15,6 +15,7 @@
   - `Groups` / `Agent Services` 已有通过的 visual QA 报告。
   - 分组页与 Agent 服务页已经具备真实页面动作，不再只是展示层。
   - 图标已经进入正式 `IconAsset` + 本地内容路由链路。
+  - `lsm serve` 启动时会主动执行图标治理和轻量检测，不再依赖首个 `/api/runtime/status` 请求。
   - Agent 服务页已经有 `claim existing service` 与“登记后自动启动再 release”页面级链路。
   - 主机发现已补 `arp -a` 与 `dns-sd` 两条辅助来源。
 
@@ -30,7 +31,6 @@
   - `IconAsset` 本地文件保存、内容路由、自定义上传和自动 favicon 回填。
   - `claim existing service` 页面链路与组合回归。
 - 本轮仍未完成：
-  - 图标资产清理 / 去重 / 历史 remote icon 迁入。
   - `dns-sd` 的更多服务类型、刷新模式与更细粒度取消。
 
 ## 事实源
@@ -108,6 +108,8 @@
     - 自动 favicon 回填到 `/api/icon-assets/<id>/content`
     - 扫描新写入的服务图标也会尝试本地缓存
     - `buildRuntimeStatus` / 顶栏状态读取已能顺带触发图标 reconcile
+    - `lsm serve` 启动成功后会后台触发一次图标治理 / 轻量检测
+    - 安装后的 `lsm serve` 也会把历史 remote icon 服务回写成 `/api/icon-assets/<id>/content`
     - 新安装包的 `postinstall` 已直接写入 SQLite，不再残留旧 `environment-checks.json`
   - 运行时：
     - 修复 `useApiResource` 自我 abort 导致页面一直停在 `loading`
@@ -124,14 +126,14 @@
     - 修复 tarball 缺少 `scripts/postinstall.mjs` 导致的全局安装失败
     - 新增 `verify-package-install` 自动验收脚本
     - 已实测 `npm pack`、隔离式全局安装、安装后的 `lsm doctor`、`lsm serve`、`lsm-mcp`
+    - 安装验收已覆盖“服务启动后历史 remote icon 回写到 `/api/icon-assets/<id>/content` 且可读取内容”
     - 已确认安装包目录 `sqlitePresent=true`、`legacyChecksPresent=false`
 - 未完成：
-  - 旧图标清理、去重策略、历史 remote icon 迁入
   - `dns-sd` 更多服务类型、刷新模式深化、更细粒度取消
 - 阻塞：
   - 当前没有硬阻塞
 
 ## 下一步
 
-1. 先补图标资产治理：清理 / 去重 / 历史 remote icon 迁入
-2. 再补 `dns-sd` 扩展类型，以及刷新模式和更细粒度取消
+1. 先补 `dns-sd` 扩展类型，覆盖更多可能承载 Web 面板的 service type
+2. 再补刷新模式和更细粒度取消
