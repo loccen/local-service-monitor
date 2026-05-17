@@ -54,19 +54,23 @@
 - 调度与轮询：
   - `lsm serve` 已补后台扫描调度，按 `quickScanIntervalSeconds` 触发 `quick` / `refresh`
   - Web UI 轮询已接入 `uiRefreshIntervalSeconds`
+  - 配置更新后，后台调度 timer 会立即重排
+  - 没有对应活跃任务的遗留 `pending` 会被清成 `cancelled`
 
 ## 还没做完的事
 
-### 1. 扫描链路深化
+### 1. 完成度审计仍未做
 
-- 扫描页展示已经到位，但底层扫描链路仍有后续空间
-- 配置刚改完时，后台调度不会立刻重排已挂起 timer
-- 长期残留 `pending` 记录时，还没有僵尸任务清理策略
+- 目前大部分 docs 功能点都已经有实现或验证，但还没跑过一轮按 docs 的最终完成度审计
+- 仍需要系统核对哪些是“已实现且已验证”，哪些只是“已实现但证据偏弱”
+
+### 2. 可能剩余的功能缺口
+
 - `dns-sd` 当前已经扩到 `_http-alt._tcp` 和 `_services._dns-sd._udp` 枚举，但完全不带 `http/web` 语义的自定义面板类型仍不会自动纳入
-- `refresh`、取消粒度和更细的进度反馈仍可继续增强
+- `export --format csv` 当前只做服务维度导出；如果 docs 后续坚持 hosts 维度 CSV，还需要再扩
+- `uiRefreshIntervalSeconds` 这轮只做了代码接通和构建验证，没有单独做浏览器侧轮询节奏测量
 
 ## 推荐顺序
 
-1. 先补扫描链路更深的刷新模式 / 更细粒度取消
-   先处理 timer 立即重排和僵尸 pending 清理
-2. 再评估是否需要为完全自定义的 mDNS 面板类型补可配置纳入策略
+1. 先按 docs 做最终完成度审计
+2. 再针对审计后仍成立的真实缺口继续实现

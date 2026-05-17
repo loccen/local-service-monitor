@@ -4,6 +4,7 @@
 
 - `Groups` 页面真实 API 数据展示
 - `Agent Services` 页面真实 API 数据展示
+- Agent 服务页暂停刷新开关
 - `Scans` 页面真实 API 数据展示
 - 扫描页刷新扫描入口
 - 扫描页队列级取消按钮
@@ -43,6 +44,7 @@
 - Agent 服务页登记浮层支持两种模式：
     - `登记并启动`
     - `纳入现有服务`
+- Agent 服务页日志区的“自动轮询”按钮已改成纯前端可切换状态
 - 扫描页不再读取 `mockData`，改成通过 `GET /api/scans` 拉当前任务、队列和最近任务
   - 扫描页新增“发起刷新扫描”和“取消排队”入口
 - 设置页已补 `/settings` 路由，复用 `GET /api/config`、`PATCH /api/config`、`GET /api/runtime/status`
@@ -87,7 +89,7 @@ node --input-type=module ...Playwright agent-services 登记后自动启动再 r
 - `npm run build`
   - 通过
 - `npm test`
-  - 通过，当前 `16` 个测试文件、`51` 个用例
+  - 通过，当前 `16` 个测试文件、`58` 个用例
 - `src/web/visual-qa/groups/visual-qa-report.json`
   - `passed=true`
 - `src/web/visual-qa/agent-services/visual-qa-report.json`

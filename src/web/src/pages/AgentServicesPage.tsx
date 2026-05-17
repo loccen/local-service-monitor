@@ -3,6 +3,7 @@ import {
   FolderOpen,
   Info,
   Pause,
+  Play,
   Power,
   RefreshCw,
   Search,
@@ -51,6 +52,7 @@ function renderActionIcon(action: string) {
 
 export function AgentServicesPage() {
   const runtime = useOutletContext<RuntimeController>();
+  const [autoRefreshPaused, setAutoRefreshPaused] = useState(false);
   const pageResource = useApiResource(
     [],
     async (signal) => {
@@ -66,7 +68,7 @@ export function AgentServicesPage() {
         services: serviceResponse.services
       };
     },
-    { pollMs: runtime.uiRefreshPollMs }
+    { pollMs: autoRefreshPaused ? undefined : runtime.uiRefreshPollMs }
   );
   const [searchText, setSearchText] = useState("");
   const [selectedBucketId, setSelectedBucketId] = useState("all");
@@ -542,8 +544,14 @@ export function AgentServicesPage() {
               </button>
               <div className="tab-strip__toggle">
                 <span>自动轮询</span>
-                <button className="icon-action" disabled type="button" aria-label="自动轮询">
-                  <Pause size={14} />
+                <button
+                  className={`icon-action${autoRefreshPaused ? " icon-action--active" : ""}`}
+                  onClick={() => setAutoRefreshPaused((current) => !current)}
+                  type="button"
+                  aria-label={autoRefreshPaused ? "恢复自动轮询" : "暂停自动轮询"}
+                  aria-pressed={autoRefreshPaused}
+                >
+                  {autoRefreshPaused ? <Play size={14} /> : <Pause size={14} />}
                 </button>
               </div>
             </div>

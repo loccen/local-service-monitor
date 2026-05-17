@@ -5,7 +5,7 @@
 ## 构建与测试
 
 - `npm test`
-  - 结果：通过，当前为 `16` 个测试文件、`56` 个用例。
+  - 结果：通过，当前为 `16` 个测试文件、`58` 个用例。
 - `npm run typecheck`
   - 结果：通过。
 - `npm run build`
@@ -32,6 +32,7 @@
 - `lsm serve`
   - 结果：启动成功后会后台执行一次图标治理 / 轻量检测，不再依赖首个 `/api/runtime/status` 请求。
   - 结果：已具备后台扫描调度；在隔离 root 下把 `quickScanIntervalSeconds=1` 后，`lsm serve` 会生成后台 `quick` 扫描记录，并在已有 `running` 扫描时跳过下一轮。
+  - 结果：配置更新后，后台调度 timer 会立即重排；遇到没有对应活跃任务的遗留 `pending` 记录时，会先清成 `cancelled`。
 
 ## MCP
 
@@ -62,6 +63,7 @@
   - 结果：通过页面完成服务改名、停止、重新启动、成员添加 / 移除、图标上传 / 自动图标切回。
 - Agent 服务页真实链路
   - 结果：通过页面完成登记表单提交、`release`、`claim existing service`、登记后自动启动再 `release`。
+  - 结果：Agent 服务页“自动轮询”按钮已从禁用占位改成可切换的纯前端暂停状态。
 - 设置页真实链路
   - 结果：通过，顶栏“配置”按钮可进入 `/settings`，页面可展示并保存当前扫描配置与 `nmap` 检测状态。
   - 说明：代码层已把 `uiRefreshIntervalSeconds` 接到页面轮询，已通过 `typecheck` / `build`，但这轮没有单独做浏览器侧轮询节奏测时。
@@ -97,5 +99,5 @@
 ## 已知限制
 
 - 完全不带 `http/web` 语义的自定义 mDNS 面板类型仍不会自动纳入。
-- 扫描链路里更深的刷新模式和更细粒度取消还没做。
 - `export --format csv` 当前只导出服务维度，不含 hosts 维度 CSV。
+- 还没做一轮按 docs 的最终完成度审计。

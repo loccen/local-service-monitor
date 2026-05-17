@@ -177,6 +177,8 @@ export interface IconAssetReconcileResult {
   assetsRemoved: number;
 }
 
+export type ConfigUpdateListener = (config: AppConfig) => void;
+
 export interface LsmRuntimeOperations {
   addServiceToGroup(groupId: string, serviceId: string): Promise<GroupListItem | null>;
   claimManagedService(input: ClaimExistingServiceInput): Promise<ManagedServiceOperationResult>;
@@ -382,6 +384,7 @@ function createRestAgentContext() {
 
 export class LsmRuntime implements LsmRuntimeOperations {
   private readonly activeScans = new Map<string, ActiveScanTask>();
+  private readonly configUpdateListeners = new Set<ConfigUpdateListener>();
   private readonly scanExecutor: typeof runScan;
 
   constructor(
@@ -415,7 +418,7 @@ export class LsmRuntime implements LsmRuntimeOperations {
     try {
       const existing = store.repositories.appConfig.get();
       const now = new Date();
-      return store.repositories.appConfig.save(
+      const saved = store.repositories.appConfig.save(
         mergeAppConfig(
           {
             ...existing,
@@ -426,9 +429,20 @@ export class LsmRuntime implements LsmRuntimeOperations {
           now
         )
       );
+      for (const listener of this.configUpdateListeners) {
+        listener(saved);
+      }
+      return saved;
     } finally {
       store.close();
     }
+  }
+
+  onConfigUpdated(listener: ConfigUpdateListener): () => void {
+    this.configUpdateListeners.add(listener);
+    return () => {
+      this.configUpdateListeners.delete(listener);
+    };
   }
 
   async listHosts(): Promise<{ hosts: HostListItem[] }> {
@@ -1086,10 +1100,21 @@ export class LsmRuntime implements LsmRuntimeOperations {
       }
 
       if (currentScan?.status === "pending") {
-        return {
-          action: "skipped",
-          reason: "scan-pending"
-        };
+        if (this.activeScans.has(currentScan.id)) {
+          return {
+            action: "skipped",
+            reason: "scan-pending"
+          };
+        }
+
+        const cancelledAt = new Date().toISOString();
+        store.repositories.scanRuns.save({
+          ...currentScan,
+          status: "cancelled",
+          finishedAt: cancelledAt,
+          cancelRequestedAt: currentScan.cancelRequestedAt ?? cancelledAt,
+          errorMessage: "后台调度清理遗留排队任务。"
+        });
       }
 
       mode = decideBackgroundScanMode(store.repositories.services.list());

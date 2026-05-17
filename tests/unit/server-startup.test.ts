@@ -75,6 +75,7 @@ describe("服务启动轻量检测", () => {
     const rootDir = await createTempRoot();
     const scheduler = {
       start: vi.fn(),
+      reschedule: vi.fn(),
       stop: vi.fn()
     };
 
@@ -91,6 +92,60 @@ describe("服务启动轻量检测", () => {
       server.close((error) => (error ? reject(error) : resolvePromise()));
     });
 
+    expect(scheduler.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("startServer 会在配置更新时重排后台扫描调度器", async () => {
+    const rootDir = await createTempRoot();
+    const scheduler = {
+      start: vi.fn(),
+      reschedule: vi.fn(),
+      stop: vi.fn()
+    };
+    const unsubscribe = vi.fn();
+    const onConfigUpdated = vi.fn((_listener: () => void) => unsubscribe);
+    const runtime = {
+      getConfig: vi.fn().mockResolvedValue({
+        quickScanIntervalSeconds: 60
+      }),
+      scheduleBackgroundScan: vi.fn().mockResolvedValue({
+        action: "skipped",
+        reason: "scan-pending"
+      }),
+      onConfigUpdated
+    } as unknown as LsmRuntimeOperations & {
+      getConfig: () => Promise<{ quickScanIntervalSeconds: number }>;
+      scheduleBackgroundScan: () => Promise<{
+        action: "started" | "skipped";
+        mode?: "quick" | "refresh" | "full";
+        reason?: string;
+        scanId?: string;
+      }>;
+      onConfigUpdated: (listener: () => void) => () => void;
+    };
+
+    const server = await startServer({
+      host: "127.0.0.1",
+      port: 0,
+      rootDir,
+      runtime,
+      startupWarmup: vi.fn(async () => undefined),
+      schedulerFactory: () => scheduler
+    });
+
+    expect(onConfigUpdated).toHaveBeenCalledTimes(1);
+    const triggerConfigChange = onConfigUpdated.mock.calls[0]?.[0] as (() => void) | undefined;
+    if (!triggerConfigChange) {
+      throw new Error("未注册配置更新监听。");
+    }
+    triggerConfigChange();
+    expect(scheduler.reschedule).toHaveBeenCalledTimes(1);
+
+    await new Promise<void>((resolvePromise, reject) => {
+      server.close((error) => (error ? reject(error) : resolvePromise()));
+    });
+
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
     expect(scheduler.stop).toHaveBeenCalledTimes(1);
   });
 

@@ -8,7 +8,11 @@ import {
   type BackgroundScanScheduler
 } from "./background-scan-scheduler.js";
 import { createServerApp } from "./app.js";
-import { LsmRuntime, type LsmRuntimeOperations } from "./runtime.js";
+import {
+  LsmRuntime,
+  type ConfigUpdateListener,
+  type LsmRuntimeOperations
+} from "./runtime.js";
 
 const logger = createConsoleLogger("server");
 
@@ -19,6 +23,16 @@ export interface StartServerOptions {
   runtime?: LsmRuntimeOperations & BackgroundScanRuntime;
   startupWarmup?: (rootDir: string) => Promise<void>;
   schedulerFactory?: (runtime: BackgroundScanRuntime) => BackgroundScanScheduler;
+}
+
+interface RuntimeWithConfigUpdates {
+  onConfigUpdated(listener: ConfigUpdateListener): () => void;
+}
+
+function supportsConfigUpdates(
+  runtime: unknown
+): runtime is BackgroundScanRuntime & RuntimeWithConfigUpdates {
+  return typeof (runtime as RuntimeWithConfigUpdates | undefined)?.onConfigUpdated === "function";
 }
 
 function triggerStartupWarmup(
@@ -50,9 +64,15 @@ export async function startServer(options: StartServerOptions): Promise<HttpServ
   return await new Promise<HttpServer>((resolve, reject) => {
     const server = createServer(app);
     const scheduler = schedulerFactory(runtime);
+    const unsubscribeConfigUpdates = supportsConfigUpdates(runtime)
+      ? runtime.onConfigUpdated(() => {
+          scheduler.reschedule();
+        })
+      : () => undefined;
 
     server.once("error", reject);
     server.once("close", () => {
+      unsubscribeConfigUpdates();
       scheduler.stop();
     });
     server.listen(options.port, options.host, () => {

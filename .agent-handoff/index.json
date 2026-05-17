@@ -1,14 +1,14 @@
 {
   "protocol_version": 1,
   "skill_revision": "1.0.1",
-  "generated_at": "2026-05-17T11:07:17+08:00",
+  "generated_at": "2026-05-17T11:20:23+08:00",
   "active_tasks": [
     {
       "task_id": "202605170415-phase1-followups",
       "title": "首版实现后的补齐与验收计划",
       "status": "handoff-ready",
-      "updated_at": "2026-05-17T11:10:00+08:00",
-      "next_step": "先补扫描链路更深的刷新模式和更细粒度取消，优先处理 timer 立即重排与僵尸 pending 清理，再评估是否需要为完全自定义的 mDNS 面板类型补可配置纳入策略。",
+      "updated_at": "2026-05-17T11:25:00+08:00",
+      "next_step": "先按 docs 做最终完成度审计，再针对仍成立的真实缺口继续实现，优先评估完全自定义 mDNS 面板类型是否需要可配置纳入策略。",
       "manifest_path": "/Users/loccen/Documents/local-service-monitor/.agent-handoff/tasks/202605170415-phase1-followups/manifest.json",
       "task_path": "/Users/loccen/Documents/local-service-monitor/.agent-handoff/tasks/202605170415-phase1-followups",
       "bucket": "tasks"

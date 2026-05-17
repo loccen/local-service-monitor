@@ -151,6 +151,19 @@
   - 主线已通过 `npm run typecheck`、`npm test`、`npm run build`、`node dist/cli/bin/lsm.js doctor`、`node dist/mcp/bin/lsm-mcp.js initialize`、`node dist/mcp/bin/lsm-mcp.js tools/list`
   - 额外补了隔离 root 的后台调度 smoke，已看到真实 `quick` 扫描记录和“scan-running”跳过日志
 - 遗留：
-  - 配置刚改完时，后台调度不会立刻重排已挂起 timer
-  - 长期残留 `pending` 记录时，还没有僵尸任务清理策略
   - 前端这轮只做了 `uiRefreshIntervalSeconds` 的代码接通和构建验证，没有单独做浏览器侧轮询节奏测时
+
+## 2026-05-17T11:25:00+08:00 扫描控制收尾与 Agent 服务页暂停刷新
+
+- 动作：继续把扫描控制这条线收紧，补后台调度的 timer 立即重排和遗留 `pending` 清理，同时把 Agent 服务页“自动轮询”从禁用占位改成纯前端可切换状态
+- 结果：
+  - `src/server/background-scan-scheduler.ts` 新增 `reschedule()`
+  - `src/server/runtime.ts` 在配置更新后会通知调度器立即重排 timer
+  - 后台调度遇到没有对应活跃任务的遗留 `pending` 记录时，会先清成 `cancelled`
+  - `tests/unit/runtime.test.ts`、`tests/unit/server-startup.test.ts` 已补对应回归
+  - `src/web/src/pages/AgentServicesPage.tsx` 的“自动轮询”按钮已可切换暂停 / 恢复
+  - Agent 服务页 visual QA 已在主仓路径下重新通过
+  - 主线已通过 `npm run typecheck`、`npm test`，当前为 `16` 个测试文件、`58` 个用例
+- 遗留：
+  - 还没做一轮按 docs 的最终完成度审计
+  - 完全不带 `http/web` 语义的自定义 mDNS 面板类型是否需要可配置纳入，仍待明确

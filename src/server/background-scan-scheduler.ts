@@ -17,6 +17,7 @@ export interface BackgroundScanRuntime {
 }
 
 export interface BackgroundScanScheduler {
+  reschedule(): void;
   start(): void;
   stop(): void;
 }
@@ -99,6 +100,20 @@ export function createBackgroundScanScheduler(
   };
 
   return {
+    reschedule() {
+      if (stopped) {
+        return;
+      }
+
+      if (timer) {
+        clearTimeoutFn(timer);
+        timer = null;
+      }
+
+      if (!ticking) {
+        void armNextTick();
+      }
+    },
     start() {
       stopped = false;
       void armNextTick();

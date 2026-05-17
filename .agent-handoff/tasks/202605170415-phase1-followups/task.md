@@ -2,7 +2,7 @@
 
 - Task ID: `202605170415-phase1-followups`
 - Created At: `2026-05-17T04:19:13+08:00`
-- Updated At: `2026-05-17T11:10:00+08:00`
+- Updated At: `2026-05-17T11:25:00+08:00`
 - Status: `handoff-ready`
 
 ## 目标
@@ -17,6 +17,7 @@
   - CLI 已补 `lsm hosts`、`lsm services`、`lsm export --format json/csv`。
   - `lsm serve` 已开始按 `quickScanIntervalSeconds` 触发后台扫描调度。
   - Web 轮询已经开始按 `uiRefreshIntervalSeconds` 生效，不再写死 30 秒。
+  - Agent 服务页“暂停刷新”已经从禁用占位改成纯前端可切换状态。
   - `Groups` / `Agent Services` 已有通过的 visual QA 报告。
   - 分组页与 Agent 服务页已经具备真实页面动作，不再只是展示层。
   - 图标已经进入正式 `IconAsset` + 本地内容路由链路。
@@ -40,8 +41,8 @@
   - `IconAsset` 本地文件保存、内容路由、自定义上传和自动 favicon 回填。
   - `claim existing service` 页面链路与组合回归。
 - 本轮仍未完成：
-  - 扫描链路里更深的刷新 / 取消控制，例如已挂起 timer 的即时重排、长期残留 pending 的清理。
-  - 完全不带 `http/web` 语义的自定义 mDNS 面板类型覆盖。
+  - 还需要按 docs 做一次完整完成度审计，确认是否仍有未实现或未充分验证的功能目标。
+  - 目前最可疑的剩余点是完全不带 `http/web` 语义的自定义 mDNS 面板类型纳入策略，以及少量更深的运行时体验细节。
 
 ## 事实源
 
@@ -111,6 +112,8 @@
       - `uiRefreshIntervalSeconds` 保存后会影响页面轮询间隔
       - `src/web/ui-spec/settings.ui-spec.json`
       - 基于当前实现的回归基线图与 visual QA 报告
+    - Agent 服务页已补：
+      - “自动轮询”暂停开关改为纯前端可切换状态
     - 分组页已补：
       - 分组改名
       - 服务改名
@@ -139,7 +142,9 @@
     - 新增 `GET /api/scans` 聚合接口与 `listScans` 运行时分组逻辑，并补 `tests/unit/runtime.test.ts` / `tests/integration/server-api.test.ts`
     - `lsm serve` 启动成功后会创建后台扫描调度器，并在服务关闭时停止
     - 调度器会按 `quickScanIntervalSeconds` 触发后台扫描；空库时跑 `quick`，有历史服务时跑 `refresh`
-    - 已有 `running` 或 `pending` 扫描时，后台调度会跳过，不继续堆积任务
+    - 已有 `running` 扫描时，后台调度会跳过，不继续堆积任务
+    - 遇到没有对应活跃任务的遗留 `pending` 记录时，会先清理为 `cancelled`
+    - 配置更新后会触发后台调度 timer 立即重排
   - CLI：
     - 新增 `lsm hosts`
     - 新增 `lsm services`
@@ -160,14 +165,12 @@
     - 安装验收已覆盖“服务启动后历史 remote icon 回写到 `/api/icon-assets/<id>/content` 且可读取内容”
     - 已确认安装包目录 `sqlitePresent=true`、`legacyChecksPresent=false`
 - 未完成：
-  - 扫描链路更深的刷新模式与取消深化
-    - 配置刚改完时，后台调度不会立刻重排已挂起 timer
-    - 长期残留 `pending` 记录时，还没有僵尸任务清理策略
+  - 尚未完成一轮按 docs 的最终完成度审计
   - 完全不带 `http/web` 语义的自定义 mDNS 面板类型仍不会自动纳入
 - 阻塞：
   - 当前没有硬阻塞
 
 ## 下一步
 
-1. 先补扫描链路更深的刷新模式和取消深化，优先考虑 timer 立即重排与僵尸 pending 清理
-2. 再评估是否需要为完全自定义的 mDNS 面板类型补可配置纳入策略
+1. 先按 docs 做最终完成度审计，确认还剩哪些功能目标没有真正实现或没有足够证据
+2. 再针对审计后仍成立的缺口继续实现，优先评估完全自定义的 mDNS 面板类型纳入策略

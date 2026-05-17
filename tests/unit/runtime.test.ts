@@ -549,4 +549,53 @@ describe("运行时写接口", () => {
     });
     expect(scanExecutor).not.toHaveBeenCalled();
   });
+
+  it("后台调度会先清理没有活跃任务的遗留 pending 记录，再继续发起扫描", async () => {
+    const rootDir = await createTempRoot();
+    const store = openSqliteDataStore({ rootDir });
+
+    try {
+      store.repositories.scanRuns.save(
+        createScanRun({
+          id: "scan-stale-pending",
+          status: "pending",
+          currentPhase: "queued",
+          finishedAt: null,
+          cancelRequestedAt: null,
+          progress: {
+            current: 0,
+            total: 4,
+            percent: 0,
+            message: "等待开始"
+          }
+        })
+      );
+    } finally {
+      store.close();
+    }
+
+    const scanExecutor = vi.fn(async (request: ScanRequest) => createMockScanExecution(request));
+    const runtime = new LsmRuntime(rootDir, {
+      scanExecutor
+    });
+
+    const result = await runtime.scheduleBackgroundScan();
+
+    expect(result).toMatchObject({
+      action: "started",
+      mode: "quick"
+    });
+    expect(scanExecutor).toHaveBeenCalledTimes(1);
+
+    const verifiedStore = openSqliteDataStore({ rootDir });
+
+    try {
+      expect(verifiedStore.repositories.scanRuns.get("scan-stale-pending")).toMatchObject({
+        status: "cancelled",
+        errorMessage: "后台调度清理遗留排队任务。"
+      });
+    } finally {
+      verifiedStore.close();
+    }
+  });
 });
