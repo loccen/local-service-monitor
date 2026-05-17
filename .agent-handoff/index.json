@@ -1,14 +1,14 @@
 {
   "protocol_version": 1,
   "skill_revision": "1.0.1",
-  "generated_at": "2026-05-17T12:28:17+08:00",
+  "generated_at": "2026-05-17T12:36:05+08:00",
   "active_tasks": [
     {
       "task_id": "202605170415-phase1-followups",
       "title": "首版实现后的补齐与验收计划",
       "status": "handoff-ready",
-      "updated_at": "2026-05-17T12:30:00+08:00",
-      "next_step": "先按 docs 做最终完成度审计，优先补强仍属弱证据的项，再评估完全自定义 mDNS 面板类型是否需要可配置纳入策略。",
+      "updated_at": "2026-05-17T12:45:00+08:00",
+      "next_step": "当前 docs 目标已完成；如需继续，仅剩完全不带 http/web 语义的自定义 mDNS 面板类型纳入策略等增强项。",
       "manifest_path": "/Users/loccen/Documents/local-service-monitor/.agent-handoff/tasks/202605170415-phase1-followups/manifest.json",
       "task_path": "/Users/loccen/Documents/local-service-monitor/.agent-handoff/tasks/202605170415-phase1-followups",
       "bucket": "tasks"

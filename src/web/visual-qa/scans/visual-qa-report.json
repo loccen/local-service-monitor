@@ -2,7 +2,7 @@
   "schemaVersion": "1.0",
   "passed": true,
   "score": 1,
-  "targetUrl": "http://127.0.0.1:4312/scans",
+  "targetUrl": "http://127.0.0.1:4319/scans",
   "thresholds": {
     "bboxTolerancePx": 18,
     "relationTolerancePx": 12,
