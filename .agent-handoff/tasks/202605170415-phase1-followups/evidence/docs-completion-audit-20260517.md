@@ -36,6 +36,8 @@
 - 安装与图标链路已经有现场证据：
   - 安装后的 `lsm serve` 启动即可把历史 remote icon 回写成 `/api/icon-assets/<id>/content`
   - `lsm serve` 已按 `quickScanIntervalSeconds` 触发后台扫描调度
+  - 配置更新后后台调度 timer 会立即重排
+  - 遗留 `pending` 扫描会被后台调度清成 `cancelled`
   - `uiRefreshIntervalSeconds` 已接入前端轮询
 - mDNS / ARP / 指纹识别增强已经有测试与现场证据：
   - `_http-alt._tcp`
@@ -45,14 +47,46 @@
 - Agent 规则写入已经有现场证据：
   - 临时项目中 `lsm agents detect`
   - `lsm agents install-rules --create-if-missing --yes`
+  - 已验证已有 `AGENTS.md` 时会创建备份文件
   - 再次执行保持 `unchanged`
   - 已确认写入 `<!-- lsm-mcp:start -->` / `<!-- lsm-mcp:end -->` 管理块
+
+## 验收矩阵
+
+以下矩阵按 `docs/verification-plan.md` 的验收标准逐项核对当前主线证据。
+
+| 要求 | 结论 | 当前证据 |
+| --- | --- | --- |
+| `npm test` 通过 | 强证据已完成 | 主线当前 `16` 个测试文件、`58` 个用例通过 |
+| `npm run build` 通过 | 强证据已完成 | 主线已实跑通过 |
+| 能启动 `lsm serve` 并打开中文 Web 面板 | 强证据已完成 | `lsm serve --host 127.0.0.1 --port 4312` 与多页 visual QA |
+| 能扫描 `127.0.0.1` 本地 Web 服务并显示标题、协议、端口、服务类型 | 强证据已完成 | 多次 `127.0.0.1/32` 真实扫描 + `hosts/services/export` 输出 |
+| 能对当前子网执行轻量扫描，结果按主机分组 | 弱证据已完成 | 代码与数据模型已支持，当前现场主要在 `127.0.0.1/32` 和已有主机记录上验证 |
+| 能手动启动全端口扫描，并在面板或 CLI 中看到进度、完成状态和结果 | 部分强证据 | CLI 真实 `full` 扫描已跑通；面板侧已有扫描任务页和状态，但缺单独浏览器现场留档 |
+| 能为服务设置名称和自定义图标，刷新后仍保留 | 强证据已完成 | 分组页 / Agent 服务页页面链路 + 图标资产测试 |
+| 能创建分组、设置组名，并把多个服务加入同一分组 | 强证据已完成 | 分组页页面链路 + REST / 运行时实现 |
+| 分组页只展示当前选中分组内服务 | 强证据已完成 | 分组页实现 + visual QA |
+| 能在服务列表中一键打开服务 URL | 强证据已完成 | 分组页 / 主机页 / Agent 服务页已有按钮与页面链路 |
+| 能自动获取 favicon 并作为服务图标展示，失败时显示默认图标 | 强证据已完成 | 图标资产链路、扫描写库、回写 `/api/icon-assets/<id>/content` |
+| 已安装 `nmap` 时默认显示为 `nmap` 并能解析 XML 输出 | 强证据已完成 | 真实 `full/quick` 扫描 `backendUsed=nmap` + `nmap` 单测 |
+| 未安装或禁用 `nmap` 时自动回退内置扫描器 | 强证据已完成 | 主线已实跑隐藏 PATH 的 `--scanner auto`，`backendUsed=builtin` |
+| `lsm doctor` 显示环境检测结果和可选依赖状态 | 强证据已完成 | 主线多次实跑 `doctor` |
+| `lsm-mcp` 能被本地 MCP 客户端启动并返回工具列表 | 强证据已完成 | `initialize/tools/list` 多次实跑 |
+| `start_service` 后面板能显示 PID、端口、URL、项目目录和健康状态 | 强证据已完成 | Agent 服务页真实链路 + MCP / managed service 字段映射 |
+| 同一 `projectPath + serviceName` 已运行时再次启动不会重复服务 | 强证据已完成 | managed-service-manager 单测 |
+| 端口占用时返回冲突详情、占用服务、stdout/stderr、日志路径，不停止未知进程 | 强证据已完成 | managed-service-manager 单测 + Agent 服务页结构化预览 |
+| `stop_service` 只能默认停止 LSM 启动或已登记服务 | 强证据已完成 | managed-service-manager 单测 |
+| `lsm agents install-rules` 能幂等写入规则块并创建备份 | 强证据已完成 | 已有创建、更新、备份、重复执行 `unchanged` 的真实现场验证 |
+| npm 包可本地打包并 `npm install -g <tgz>` 安装运行 | 强证据已完成 | `verify-package-install` 报告 |
+| SQLite 保留历史记录，服务下线后显示最近在线时间 | 弱证据已完成 | 数据模型与仓储、页面映射已支持，但缺单独“下线后仍显示最近在线”的现场留档 |
+| 原型新增或删除功能时同步更新 `prototype-data-coverage.md` | 强证据已完成 | 当前 coverage 文档已存在并覆盖主要可见功能/删减项 |
 
 ## 当前仍属弱证据的项
 
 - `uiRefreshIntervalSeconds` 已代码接通并构建通过，但还没有专门的浏览器侧节奏测量证据。
 - `quick` 扫描“当前子网结果按主机分组”在当前主仓现场主要用 `127.0.0.1/32` 和现有本机监听数据验证；对真实局域网网段还没有单独留一份现场证据。
 - `full` 扫描已有真实 CLI 证据，但“面板中看到进度与完成状态”的浏览器侧现场证据还没有单独留档。
+- “服务下线后仍显示最近在线时间”还缺单独现场证据。
 
 ## 当前最可能仍需要实现或继续收细的项
 
