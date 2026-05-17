@@ -185,7 +185,9 @@ export async function refreshEnvironmentChecks(
     ]);
     const merged = checks.map((check) => ({
       ...check,
-      installDecision: legacyById.get(check.id)?.installDecision ?? check.installDecision
+      installDecision: check.available
+        ? "accepted"
+        : legacyById.get(check.id)?.installDecision ?? check.installDecision
     }));
 
     return ownedStore.repositories.environmentChecks.replaceAll(merged);

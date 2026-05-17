@@ -56,6 +56,12 @@
   - Web UI 轮询已接入 `uiRefreshIntervalSeconds`
   - 配置更新后，后台调度 timer 会立即重排
   - 没有对应活跃任务的遗留 `pending` 会被清成 `cancelled`
+- 状态回写：
+  - `refresh` 未再探测到的发现服务会回写成 `offline`
+  - 最近在线时间会保留上一次在线的 `lastSeen`
+- 安装提示：
+  - `postinstall` 在交互 TTY 下检测不到 `nmap` 时会提示是否安装
+  - 用户拒绝后不会阻断执行，并会把 `installDecision=declined` 写入 SQLite
 
 ## 还没做完的事
 
@@ -68,6 +74,7 @@
 
 - `dns-sd` 当前已经扩到 `_http-alt._tcp` 和 `_services._dns-sd._udp` 枚举，但完全不带 `http/web` 语义的自定义面板类型仍不会自动纳入
 - `export --format csv` 当前只做服务维度导出；如果 docs 后续坚持 hosts 维度 CSV，还需要再扩
+- `full` 扫描面板侧当前只有进入队列 / 待执行截图，仍缺完成态留档
 - `uiRefreshIntervalSeconds` 这轮只做了代码接通和构建验证，没有单独做浏览器侧轮询节奏测量
 
 ## 推荐顺序

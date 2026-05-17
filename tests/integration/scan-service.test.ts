@@ -250,6 +250,133 @@ describe("扫描写库集成", () => {
     }
   });
 
+  it("refresh 未再探测到已发现服务时，会标记为 offline 并保留最近在线时间", async () => {
+    const rootDir = await createTempRoot();
+    const store = openSqliteDataStore({ rootDir });
+    const { server, port } = await startTestServer();
+    const onlineRunner: CommandRunner = {
+      async run(command) {
+        if (command === "lsof") {
+          return {
+            stdout: `p999\ncnode\nn127.0.0.1:${port}\n`,
+            stderr: "",
+            exitCode: 0
+          };
+        }
+
+        if (command === "route") {
+          return {
+            stdout: "interface: lo0\nsource: 127.0.0.1\n",
+            stderr: "",
+            exitCode: 0
+          };
+        }
+
+        if (command === "arp") {
+          return {
+            stdout: "",
+            stderr: "",
+            exitCode: 0
+          };
+        }
+
+        throw new Error(`mock command unavailable: ${command}`);
+      }
+    };
+
+    try {
+      const first = await runScan({
+        store,
+        rootDir,
+        mode: "quick",
+        scannerPreference: "builtin",
+        targetCidrs: ["127.0.0.1/32"],
+        ports: [port],
+        commandRunner: onlineRunner,
+        networkInterfacesProvider: () => ({
+          lo0: [
+            {
+              address: "127.0.0.1",
+              netmask: "255.0.0.0",
+              family: "IPv4",
+              mac: "00:00:00:00:00:00",
+              internal: true,
+              cidr: "127.0.0.1/8"
+            }
+          ]
+        })
+      });
+
+      const serviceId = first.services[0]?.id;
+      const onlineLastSeen = first.services[0]?.lastSeen;
+
+      await new Promise<void>((resolvePromise, reject) => {
+        server.close((error) => (error ? reject(error) : resolvePromise()));
+      });
+
+      const offlineRunner: CommandRunner = {
+        async run(command) {
+          if (command === "lsof") {
+            return {
+              stdout: "",
+              stderr: "",
+              exitCode: 0
+            };
+          }
+
+          if (command === "route") {
+            return {
+              stdout: "interface: lo0\nsource: 127.0.0.1\n",
+              stderr: "",
+              exitCode: 0
+            };
+          }
+
+          if (command === "arp") {
+            return {
+              stdout: "",
+              stderr: "",
+              exitCode: 0
+            };
+          }
+
+          throw new Error(`mock command unavailable: ${command}`);
+        }
+      };
+
+      await runScan({
+        store,
+        rootDir,
+        mode: "refresh",
+        scannerPreference: "builtin",
+        targetCidrs: ["127.0.0.1/32"],
+        ports: [port],
+        commandRunner: offlineRunner,
+        networkInterfacesProvider: () => ({
+          lo0: [
+            {
+              address: "127.0.0.1",
+              netmask: "255.0.0.0",
+              family: "IPv4",
+              mac: "00:00:00:00:00:00",
+              internal: true,
+              cidr: "127.0.0.1/8"
+            }
+          ]
+        })
+      });
+
+      const offlineService = serviceId
+        ? store.repositories.services.get(serviceId)
+        : null;
+
+      expect(offlineService?.lastStatus).toBe("offline");
+      expect(offlineService?.lastSeen).toBe(onlineLastSeen);
+    } finally {
+      store.close();
+    }
+  }, 10_000);
+
   it("会把 mdns 主机与端口来源并进现有扫描结果", async () => {
     const rootDir = await createTempRoot();
     const store = openSqliteDataStore({ rootDir });

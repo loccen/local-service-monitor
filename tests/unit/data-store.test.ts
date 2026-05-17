@@ -14,7 +14,11 @@ import { mergeAppConfig } from "../../src/core/defaults.js";
 import { createRuntimePaths } from "../../src/core/paths.js";
 import { ensureAppConfig, loadAppConfig } from "../../src/core/config.js";
 import { openSqliteDataStore } from "../../src/db/index.js";
-import { ensureEnvironmentChecks, loadEnvironmentChecks } from "../../src/install/environment.js";
+import {
+  ensureEnvironmentChecks,
+  loadEnvironmentChecks,
+  refreshEnvironmentChecks
+} from "../../src/install/environment.js";
 import { buildRuntimeStatus } from "../../src/install/index.js";
 
 const tempRoots: string[] = [];
@@ -228,6 +232,31 @@ describe("SQLite 数据层", () => {
         ...legacyChecks[0]
       }
     ]);
+  });
+
+  it("依赖后续已可用时，会把旧的 declined installDecision 刷新成 accepted", async () => {
+    const rootDir = await createTempRoot();
+    const store = openSqliteDataStore({ rootDir });
+
+    try {
+      store.repositories.environmentChecks.replaceAll([
+        {
+          ...createEnvironmentCheck(),
+          available: false,
+          version: null,
+          executablePath: null,
+          installDecision: "declined"
+        }
+      ]);
+
+      const checks = await refreshEnvironmentChecks(rootDir, store);
+      const nmap = checks.find((check) => check.id === "nmap");
+
+      expect(nmap?.available).toBe(true);
+      expect(nmap?.installDecision).toBe("accepted");
+    } finally {
+      store.close();
+    }
   });
 
   it("扫描刷新服务时会保留用户编辑名称和自定义图标", async () => {

@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2026-05-17T02:01:59.645Z",
+  "generatedAt": "2026-05-17T03:46:55.313Z",
   "tarball": {
     "filename": "local-service-monitor-0.1.0.tgz",
-    "size": 219978,
-    "unpackedSize": 928044,
-    "entryCount": 122
+    "size": 229327,
+    "unpackedSize": 973023,
+    "entryCount": 128
   },
   "install": {
-    "command": "npm install -g --prefix /var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-M53Iqv/prefix /Users/loccen/Documents/local-service-monitor/local-service-monitor-0.1.0.tgz",
-    "stdout": "added 77 packages in 791ms",
+    "command": "npm install -g --prefix /var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-n12lbl/prefix /Users/loccen/Documents/local-service-monitor/local-service-monitor-0.1.0.tgz",
+    "stdout": "added 77 packages in 3s",
     "stderr": "",
-    "installedPackageDir": "/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-M53Iqv/prefix/lib/node_modules/local-service-monitor",
+    "installedPackageDir": "/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-n12lbl/prefix/lib/node_modules/local-service-monitor",
     "sqlitePresent": true,
     "legacyChecksPresent": false
   },
   "doctor": {
     "command": "lsm doctor",
-    "rootDir": "/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-M53Iqv/run-root",
+    "rootDir": "/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-n12lbl/run-root",
     "result": {
       "activeCidr": "127.0.0.1/32",
       "backendPreference": "auto",
@@ -28,9 +28,9 @@
           "dependencyName": "dataDir",
           "available": true,
           "version": null,
-          "executablePath": "/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-M53Iqv/run-root/.data",
+          "executablePath": "/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-n12lbl/run-root/.data",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T02:01:58.954Z"
+          "checkedAt": "2026-05-17T03:46:54.434Z"
         },
         {
           "id": "nmap",
@@ -39,7 +39,7 @@
           "version": "Nmap version 7.99 ( https://nmap.org )",
           "executablePath": "/opt/homebrew/bin/nmap",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T02:01:58.954Z"
+          "checkedAt": "2026-05-17T03:46:54.434Z"
         },
         {
           "id": "node",
@@ -48,7 +48,7 @@
           "version": "v22.14.0",
           "executablePath": "/Users/loccen/.nvm/versions/node/v22.14.0/bin/node",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T02:01:58.954Z"
+          "checkedAt": "2026-05-17T03:46:54.434Z"
         },
         {
           "id": "npm",
@@ -57,13 +57,13 @@
           "version": "10.9.2",
           "executablePath": "npm",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T02:01:58.954Z"
+          "checkedAt": "2026-05-17T03:46:54.434Z"
         }
       ]
     }
   },
   "serve": {
-    "command": "lsm serve --host 127.0.0.1 --port 65137",
+    "command": "lsm serve --host 127.0.0.1 --port 54179",
     "iconWarmup": {
       "serviceId": "verify-remote-icon-service",
       "expectedIconUrl": "/api/icon-assets/install-existing-auto-icon/content",
@@ -82,9 +82,9 @@
           "dependencyName": "dataDir",
           "available": true,
           "version": null,
-          "executablePath": "/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-M53Iqv/run-root/.data",
+          "executablePath": "/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-n12lbl/run-root/.data",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T02:01:59.322Z"
+          "checkedAt": "2026-05-17T03:46:54.797Z"
         },
         {
           "id": "nmap",
@@ -93,7 +93,7 @@
           "version": "Nmap version 7.99 ( https://nmap.org )",
           "executablePath": "/opt/homebrew/bin/nmap",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T02:01:59.322Z"
+          "checkedAt": "2026-05-17T03:46:54.797Z"
         },
         {
           "id": "node",
@@ -102,7 +102,7 @@
           "version": "v22.14.0",
           "executablePath": "/Users/loccen/.nvm/versions/node/v22.14.0/bin/node",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T02:01:59.322Z"
+          "checkedAt": "2026-05-17T03:46:54.797Z"
         },
         {
           "id": "npm",
@@ -111,7 +111,7 @@
           "version": "10.9.2",
           "executablePath": "npm",
           "installDecision": "accepted",
-          "checkedAt": "2026-05-17T02:01:59.322Z"
+          "checkedAt": "2026-05-17T03:46:54.797Z"
         }
       ]
     },
@@ -119,8 +119,8 @@
     "groupsResponse": {
       "groups": []
     },
-    "stdout": "[server] 服务已启动 {\"host\":\"127.0.0.1\",\"port\":65137}\n[server] 启动轻量检测完成 {\"rootDir\":\"/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-M53Iqv/run-root\"}",
-    "stderr": "(node:88092) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    "stdout": "[server] 服务已启动 {\"host\":\"127.0.0.1\",\"port\":54179}\n[server] 启动轻量检测完成 {\"rootDir\":\"/private/var/folders/g1/llp8rcq145dgrpz8t9c3kk600000gn/T/lsm-package-install-n12lbl/run-root\"}",
+    "stderr": "(node:26411) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
   },
   "mcp": {
     "command": "lsm-mcp",
@@ -139,6 +139,6 @@
       }
     },
     "toolsCount": 11,
-    "stderr": "(node:88190) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    "stderr": "(node:26509) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
   }
 }

@@ -89,7 +89,7 @@ node --input-type=module ...Playwright agent-services 登记后自动启动再 r
 - `npm run build`
   - 通过
 - `npm test`
-  - 通过，当前 `16` 个测试文件、`58` 个用例
+  - 通过，当前 `17` 个测试文件、`66` 个用例
 - `src/web/visual-qa/groups/visual-qa-report.json`
   - `passed=true`
 - `src/web/visual-qa/agent-services/visual-qa-report.json`

@@ -66,7 +66,28 @@ async function main() {
 
   await ensureWritable(dataDir);
 
-  const checks = [detectNmap()];
+  let nmapCheck = detectNmap();
+
+  if (!nmapCheck.available) {
+    const { promptOptionalNmapInstall } = await import(
+      new URL("../dist/install/optional-dependencies.js", import.meta.url)
+    );
+    const promptResult = await promptOptionalNmapInstall();
+    nmapCheck = {
+      ...detectNmap(),
+      installDecision: promptResult.installDecision
+    };
+
+    if (promptResult.note) {
+      console.warn(`[local-service-monitor] ${promptResult.note}`);
+    }
+
+    if (promptResult.installCommand && !promptResult.installSucceeded) {
+      console.warn(`[local-service-monitor] 可尝试手动执行：${promptResult.installCommand}`);
+    }
+  }
+
+  const checks = [nmapCheck];
   await writeChecksToSqlite(checks);
   await rm(legacyReportPath, { force: true }).catch(() => undefined);
 

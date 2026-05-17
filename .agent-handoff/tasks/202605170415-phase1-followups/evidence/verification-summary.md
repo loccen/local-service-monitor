@@ -5,7 +5,7 @@
 ## 构建与测试
 
 - `npm test`
-  - 结果：通过，当前为 `16` 个测试文件、`58` 个用例。
+  - 结果：通过，当前为 `17` 个测试文件、`66` 个用例。
 - `npm run typecheck`
   - 结果：通过。
 - `npm run build`
@@ -25,6 +25,8 @@
   - 结果：通过，能输出服务维度 CSV 表头和记录行。
 - `node dist/cli/bin/lsm.js agents install-rules --project-path <temp> --target codex-project --create-if-missing --yes`
   - 结果：通过，首次执行会创建临时项目 `AGENTS.md` 并写入 LSM 管理块；再次执行返回 `unchanged`，内容保持不变。
+- 交互 TTY 下的 `node scripts/postinstall.mjs`
+  - 结果：在检测不到 `nmap` 时会提示是否安装；输入 `n` 后不会中断执行，并会把 `installDecision=declined` 写入 SQLite。
 - `npm run verify:package-install -- --report .agent-handoff/tasks/202605170415-phase1-followups/evidence/package-install-report.json`
   - 结果：通过，覆盖 `npm pack`、隔离式全局安装、安装后的 `lsm doctor`、`lsm serve`、`lsm-mcp` smoke。
   - 额外确认：安装后的包目录 `sqlitePresent=true`、`legacyChecksPresent=false`。
@@ -74,6 +76,10 @@
 
 - `node dist/cli/bin/lsm.js scan --mode quick --target 127.0.0.1/32 --ports 4310`
   - 结果：通过，实际返回 `backendUsed=nmap`，并生成 `scanRunId=scan-20260517-024722288`。
+- `node dist/cli/bin/lsm.js scan --mode quick --target 192.168.31.0/24`
+  - 结果：通过，实际返回 `backendUsed=nmap`，`hostsDiscovered=7`、`servicesDiscovered=38`，`scanRunId=scan-20260517-035915121`。
+- `node dist/cli/bin/lsm.js hosts`
+  - 结果：通过，当前主机分组输出 `hostCount=11`，其中 `127.0.0.1`、`192.168.31.1`、`192.168.31.105` 等主机已按地址聚合。
 - `node dist/cli/bin/lsm.js scan --mode full --target 127.0.0.1/32`
   - 结果：通过，实际返回 `backendUsed=nmap`，并生成 `scanRunId=scan-20260517-032317356`。
 - `tests/integration/service-detection-regression.test.ts`
@@ -81,7 +87,7 @@
 - 半真实探测 `createServerApp + probeServiceEndpoint`
   - 结果：本项目面板识别为 `unknown-web-service`，不再误判成 `spring-boot`。
 - `tests/integration/scan-service.test.ts`
-  - 结果：通过，扫描写库后自动图标会改成 `/api/icon-assets/<id>/content`，同时会合并 `arp` 与 `mdns` 的来源；枚举出的 `_http-alt._tcp` 也会带着 `path hint` 进入最终 URL。
+  - 结果：通过，扫描写库后自动图标会改成 `/api/icon-assets/<id>/content`，同时会合并 `arp` 与 `mdns` 的来源；枚举出的 `_http-alt._tcp` 也会带着 `path hint` 进入最终 URL；`refresh` 未再探测到的发现服务会回写成 `offline` 并保留最近在线时间。
 - `tests/unit/scanners-network.test.ts`
   - 结果：通过，已覆盖 `arp -a` 输出解析与 CIDR 过滤。
 - `tests/unit/mdns-discovery.test.ts`

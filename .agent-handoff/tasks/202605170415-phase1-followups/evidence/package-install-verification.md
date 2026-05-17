@@ -34,11 +34,12 @@
 
 - `npm pack --json`
   - 通过。
-  - 新 tarball 大小：`219978` bytes。
-  - 解包大小：`928044` bytes。
+  - 新 tarball 大小：`229327` bytes。
+  - 解包大小：`973023` bytes。
 - `npm install -g --prefix <temp> <tgz>`
   - 通过。
-  - 安装输出：`added 77 packages in 791ms`
+  - 安装输出：`added 77 packages in 3s`
+  - 说明：非交互环境下即使新增了 `nmap` 可交互提示逻辑，也不会阻断安装。
 - `lsm doctor`
   - 通过。
   - 返回 `data-dir`、`nmap`、`node`、`npm` 四项环境检查，均为 `available=true`。

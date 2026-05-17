@@ -21,6 +21,7 @@ import type {
 } from "./contracts.js";
 import { BuiltinScanner } from "./builtin-scanner.js";
 import {
+  cidrContainsAddress,
   listArpNeighbors,
   listLocalListeningPorts,
   normalizeTargetCidrs,
@@ -352,6 +353,43 @@ function createLocalOpenPorts(
   }));
 }
 
+function matchesScanScope(
+  service: Service,
+  targetCidrs: string[],
+  targetPorts: number[]
+): boolean {
+  return targetPorts.includes(service.port)
+    && targetCidrs.some((cidr) => cidrContainsAddress(cidr, service.hostAddress));
+}
+
+function markMissingDiscoveredServicesOffline(
+  store: DataStore,
+  targetCidrs: string[],
+  targetPorts: number[],
+  detectedServices: Service[]
+): void {
+  const detectedIds = new Set(detectedServices.map((service) => service.id));
+
+  for (const service of store.repositories.services.list()) {
+    if (service.managedBy !== "scan") {
+      continue;
+    }
+
+    if (!matchesScanScope(service, targetCidrs, targetPorts)) {
+      continue;
+    }
+
+    if (detectedIds.has(service.id) || service.lastStatus === "offline") {
+      continue;
+    }
+
+    store.repositories.services.upsertDiscoveredService({
+      ...service,
+      lastStatus: "offline"
+    });
+  }
+}
+
 export async function runScan(request: ScanRequest): Promise<ScanExecutionResult> {
   const nowFactory = request.now ?? (() => new Date());
   const rootDir = request.rootDir ?? process.cwd();
@@ -573,6 +611,8 @@ export async function runScan(request: ScanRequest): Promise<ScanExecutionResult
 
       persistedServices.push(persistedService);
     }
+
+    markMissingDiscoveredServicesOffline(store, targetCidrs, targetPorts, persistedServices);
     const completedRun = store.repositories.scanRuns.save({
       ...run,
       status: "completed",

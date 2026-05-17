@@ -2,7 +2,7 @@
 
 - Task ID: `202605170415-phase1-followups`
 - Created At: `2026-05-17T04:19:13+08:00`
-- Updated At: `2026-05-17T11:25:00+08:00`
+- Updated At: `2026-05-17T12:10:00+08:00`
 - Status: `handoff-ready`
 
 ## 目标
@@ -18,6 +18,9 @@
   - `lsm serve` 已开始按 `quickScanIntervalSeconds` 触发后台扫描调度。
   - Web 轮询已经开始按 `uiRefreshIntervalSeconds` 生效，不再写死 30 秒。
   - Agent 服务页“暂停刷新”已经从禁用占位改成纯前端可切换状态。
+  - 当前子网 `quick` 扫描已经有真实现场证据。
+  - `refresh` 未再探测到的发现服务会回写成 `offline` 并保留最近在线时间。
+  - `postinstall` 的交互式 `nmap` 提示已经有真实现场证据。
   - `Groups` / `Agent Services` 已有通过的 visual QA 报告。
   - 分组页与 Agent 服务页已经具备真实页面动作，不再只是展示层。
   - 图标已经进入正式 `IconAsset` + 本地内容路由链路。
@@ -41,8 +44,9 @@
   - `IconAsset` 本地文件保存、内容路由、自定义上传和自动 favicon 回填。
   - `claim existing service` 页面链路与组合回归。
 - 本轮仍未完成：
-  - 还需要按 docs 做一次完整完成度审计，确认是否仍有未实现或未充分验证的功能目标。
-  - 目前最可疑的剩余点是完全不带 `http/web` 语义的自定义 mDNS 面板类型纳入策略，以及少量更深的运行时体验细节。
+  - 还需要按 docs 做一轮最终完成度审计结论输出，明确强证据项和弱证据项。
+  - 当前最主要的弱证据仍集中在 `full` 扫描面板完成态和 `uiRefreshIntervalSeconds` 浏览器侧节奏测量。
+  - 当前最可能仍需实现的真实功能点是完全不带 `http/web` 语义的自定义 mDNS 面板类型纳入策略。
 
 ## 事实源
 
@@ -135,6 +139,7 @@
     - `lsm serve` 启动成功后会后台触发一次图标治理 / 轻量检测
     - 安装后的 `lsm serve` 也会把历史 remote icon 服务回写成 `/api/icon-assets/<id>/content`
     - 新安装包的 `postinstall` 已直接写入 SQLite，不再残留旧 `environment-checks.json`
+    - 交互 TTY 下检测不到 `nmap` 时，`postinstall` 会提示是否安装；拒绝后写入 `installDecision=declined`
   - 运行时：
     - 修复 `useApiResource` 自我 abort 导致页面一直停在 `loading`
     - 修复受管服务镜像改名会被 refresh 覆盖回旧值，并补 `tests/unit/runtime.test.ts`
@@ -158,6 +163,7 @@
     - 已补 `dns-sd` 浏览 `_http._tcp` / `_https._tcp` / `_http-alt._tcp` / `_webdav._tcp` / `_webdavs._tcp`
     - 已补 `_services._dns-sd._udp` 枚举，并用保守规则筛入明显偏 Web 的 TCP service type
     - 已能利用 TXT `path` 回填服务 URL
+    - `refresh` 未再探测到的发现服务会回写成 `offline` 并保留最近在线时间
   - 安装打包：
     - 修复 tarball 缺少 `scripts/postinstall.mjs` 导致的全局安装失败
     - 新增 `verify-package-install` 自动验收脚本
@@ -165,12 +171,14 @@
     - 安装验收已覆盖“服务启动后历史 remote icon 回写到 `/api/icon-assets/<id>/content` 且可读取内容”
     - 已确认安装包目录 `sqlitePresent=true`、`legacyChecksPresent=false`
 - 未完成：
-  - 尚未完成一轮按 docs 的最终完成度审计
+  - 尚未完成一轮按 docs 的最终完成度审计结论输出
+  - `full` 扫描面板侧当前只有进入队列 / 待执行截图，还缺完成态留档
+  - `uiRefreshIntervalSeconds` 还缺浏览器侧节奏测量证据
   - 完全不带 `http/web` 语义的自定义 mDNS 面板类型仍不会自动纳入
 - 阻塞：
   - 当前没有硬阻塞
 
 ## 下一步
 
-1. 先按 docs 做最终完成度审计，确认还剩哪些功能目标没有真正实现或没有足够证据
-2. 再针对审计后仍成立的缺口继续实现，优先评估完全自定义的 mDNS 面板类型纳入策略
+1. 先按 docs 做最终完成度审计，优先补强仍属弱证据的项
+2. 再针对审计后仍成立的真实缺口继续实现，优先评估完全自定义的 mDNS 面板类型纳入策略
