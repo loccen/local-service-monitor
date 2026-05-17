@@ -1,8 +1,10 @@
 import type {
+  EnvironmentCheck,
   HostStatus,
   ManagedServiceStatus,
   RuntimeStatus,
   ScanRun,
+  ScannerBackend,
   Service,
   ServiceStatus
 } from "../../../core/contracts";
@@ -53,6 +55,17 @@ export interface ScanHistoryItemView {
   failureText: string | null;
 }
 
+export interface EnvironmentCheckView {
+  id: string;
+  name: string;
+  statusText: string;
+  tone: StatusTone;
+  version: string;
+  executablePath: string;
+  checkedAt: string;
+  installHint: string;
+}
+
 function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
@@ -100,6 +113,16 @@ export function formatRelativeTime(value: string | null): string {
 function joinOrFallback(values: Array<string | null | undefined>, fallback = "--"): string {
   const normalized = values.map((value) => value?.trim()).filter(Boolean) as string[];
   return normalized.length > 0 ? normalized.join(" / ") : fallback;
+}
+
+export function formatScannerBackendLabel(value: ScannerBackend): string {
+  if (value === "auto") {
+    return "自动（auto）";
+  }
+  if (value === "nmap") {
+    return "nmap";
+  }
+  return "内置扫描器（builtin）";
 }
 
 function toHostTone(status: HostStatus): StatusTone {
@@ -511,6 +534,35 @@ export function toRuntimeOverview(status: RuntimeStatus | null): RuntimeOverview
     lastScanAt: status.lastScanAt ? formatAbsoluteTime(status.lastScanAt) : "暂无扫描记录",
     refreshNote: "数据每 30 秒自动刷新"
   };
+}
+
+export function toEnvironmentCheckView(check: EnvironmentCheck): EnvironmentCheckView {
+  const installHint = check.available
+    ? "已通过当前环境检测。"
+    : check.id === "nmap"
+      ? check.installDecision === "declined"
+        ? "尚未安装 nmap，当前记录为暂不安装；安装后可点重新检测。"
+        : "尚未检测到 nmap，可安装后点重新检测。"
+      : "当前依赖未通过检测，可检查安装与路径配置后重新检测。";
+
+  return {
+    id: check.id,
+    name: check.dependencyName,
+    statusText: check.available ? "可用" : "不可用",
+    tone: check.available ? "online" : "warning",
+    version: check.version?.trim() || "--",
+    executablePath: check.executablePath?.trim() || "--",
+    checkedAt: formatAbsoluteTime(check.checkedAt),
+    installHint
+  };
+}
+
+export function findEnvironmentCheck(
+  checks: EnvironmentCheck[],
+  id: string
+): EnvironmentCheckView | null {
+  const matched = checks.find((check) => check.id === id);
+  return matched ? toEnvironmentCheckView(matched) : null;
 }
 
 export function toScanSummary(status: RuntimeStatus | null): ScanSummaryView {

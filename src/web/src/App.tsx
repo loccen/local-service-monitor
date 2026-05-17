@@ -21,6 +21,7 @@ const navigationItems = [
 export function App() {
   const location = useLocation();
   const showExtraRefresh = location.pathname.startsWith("/groups");
+  const settingsActive = location.pathname.startsWith("/settings");
   const runtime = useRuntimeController();
   const runtimeOverview = toRuntimeOverview(runtime.resource.data);
   const toolbarError = runtime.resource.error && !runtime.resource.data
@@ -103,10 +104,13 @@ export function App() {
               <CircleDot size={16} />
               {runtime.pendingScanMode === "full" ? "全端口扫描中" : "全端口扫描"}
             </button>
-            <button className="button button--ghost" disabled type="button">
+            <NavLink
+              className={settingsActive ? "button button--ghost button--nav-active" : "button button--ghost"}
+              to="/settings"
+            >
               <Settings2 size={16} />
               配置
-            </button>
+            </NavLink>
             {showExtraRefresh ? (
               <button
                 className="icon-action icon-action--toolbar"

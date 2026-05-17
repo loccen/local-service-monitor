@@ -10,6 +10,7 @@ import { AgentServicesPage } from "./pages/AgentServicesPage";
 import { GroupsPage } from "./pages/GroupsPage";
 import { HostsPage } from "./pages/HostsPage";
 import { ScansPage } from "./pages/ScansPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import "./styles.css";
 
 const router = createBrowserRouter([
@@ -40,6 +41,10 @@ const router = createBrowserRouter([
       {
         path: "/scans",
         element: <ScansPage />
+      },
+      {
+        path: "/settings",
+        element: <SettingsPage />
       }
     ]
   }

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0",
+  "mode": "single",
+  "rawImage": "settings-page-baseline-2k.png",
+  "normalizedImage": "settings-page-baseline-2k.normalized.png",
+  "cropPreview": "settings-page-baseline-2k.normalized.crop-preview.png",
+  "kind": "pure-page",
+  "confirmed": true,
+  "crop": {
+    "x": 0,
+    "y": 0,
+    "width": 2048,
+    "height": 1048
+  },
+  "sourceImageSize": {
+    "width": 2048,
+    "height": 1048
+  },
+  "normalizedImageSize": {
+    "width": 2048,
+    "height": 1048
+  },
+  "attempts": [
+    {
+      "crop": {
+        "x": 0,
+        "y": 0,
+        "width": 2048,
+        "height": 1048
+      },
+      "result": "accepted",
+      "reason": "设置页当前实现回归基线，基于 lsm serve 的真实 /api/config 与 /api/runtime/status 截图。",
+      "createdAt": "2026-05-17T02:44:00.000Z"
+    }
+  ]
+}

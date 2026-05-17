@@ -1,4 +1,5 @@
 import type {
+  AppConfig,
   Host,
   ScanRun,
   ManagedService,
@@ -88,6 +89,28 @@ async function sendJson<T>(url: string, init: RequestInit = {}): Promise<T> {
 
 export async function getRuntimeStatus(signal: AbortSignal): Promise<RuntimeStatus> {
   return readJson<RuntimeStatus>(await fetch("/api/runtime/status", { signal }));
+}
+
+export async function getConfig(signal: AbortSignal): Promise<AppConfig> {
+  return readJson<AppConfig>(await fetch("/api/config", { signal }));
+}
+
+export async function updateConfig(
+  input: {
+    activeCidr?: string;
+    scannerBackendPreference?: AppConfig["scannerBackendPreference"];
+    quickScanIntervalSeconds?: number;
+    uiRefreshIntervalSeconds?: number;
+    defaultPorts?: number[];
+    tcpConnectTimeoutMs?: number;
+    httpRequestTimeoutMs?: number;
+    lanConcurrency?: number;
+  }
+): Promise<AppConfig> {
+  return sendJson<AppConfig>("/api/config", {
+    method: "PATCH",
+    body: JSON.stringify(input)
+  });
 }
 
 export async function listHosts(signal: AbortSignal): Promise<{ hosts: ApiHost[] }> {
