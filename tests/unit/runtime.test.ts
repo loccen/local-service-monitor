@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -231,6 +231,74 @@ describe("运行时写接口", () => {
       expect(verifiedStore.repositories.iconAssets.get("stale-custom-asset")).toBeNull();
       expect(verifiedStore.repositories.iconAssets.listByService("service-auto")).toHaveLength(1);
       expect(verifiedStore.repositories.iconAssets.listByService("service-custom")).toHaveLength(1);
+    } finally {
+      verifiedStore.close();
+    }
+  });
+
+  it("清理重复图标记录时会保留当前引用文件", async () => {
+    const rootDir = await createTempRoot();
+    const store = openSqliteDataStore({ rootDir });
+
+    try {
+      store.repositories.hosts.upsertDiscoveredHost(createHost());
+
+      const sharedPath = resolve(store.paths.iconsDir, "shared-icon.png");
+      await writeFile(sharedPath, "shared-icon", "utf8");
+
+      store.repositories.services.upsertDiscoveredService(
+        createManagedMirrorService({
+          id: "service-duplicate-icon",
+          port: 4303,
+          url: "http://127.0.0.1:4303",
+          iconUrl: "/api/icon-assets/active-custom-asset/content",
+          iconSource: "custom",
+          managedBy: "manual",
+          serviceName: null,
+          displayName: "重复图标服务"
+        })
+      );
+
+      store.repositories.iconAssets.save({
+        id: "active-custom-asset",
+        serviceId: "service-duplicate-icon",
+        source: "custom-upload",
+        sourceUrl: "http://127.0.0.1:4303/logo.png",
+        localPath: sharedPath,
+        mimeType: "image/png",
+        hash: "shared-hash",
+        createdAt: "2026-05-17T05:20:00.000Z"
+      });
+      store.repositories.iconAssets.save({
+        id: "duplicate-custom-asset",
+        serviceId: "service-duplicate-icon",
+        source: "custom-upload",
+        sourceUrl: "http://127.0.0.1:4303/logo.png?v=2",
+        localPath: sharedPath,
+        mimeType: "image/png",
+        hash: "shared-hash",
+        createdAt: "2026-05-17T05:21:00.000Z"
+      });
+    } finally {
+      store.close();
+    }
+
+    const runtime = new LsmRuntime(rootDir);
+    const summary = await runtime.reconcileIconAssets();
+
+    expect(summary.servicesScanned).toBe(1);
+    expect(summary.servicesMigrated).toBe(0);
+    expect(summary.assetsRemoved).toBe(1);
+
+    const verifiedStore = openSqliteDataStore({ rootDir });
+
+    try {
+      expect(
+        verifiedStore.repositories.iconAssets.listByService("service-duplicate-icon")
+      ).toHaveLength(1);
+      expect(verifiedStore.repositories.iconAssets.get("active-custom-asset")).not.toBeNull();
+      expect(verifiedStore.repositories.iconAssets.get("duplicate-custom-asset")).toBeNull();
+      await access(resolve(verifiedStore.paths.iconsDir, "shared-icon.png"));
     } finally {
       verifiedStore.close();
     }
