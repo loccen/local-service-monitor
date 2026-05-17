@@ -30,7 +30,6 @@
 - 本轮仍未完成：
   - 图标资产清理 / 去重 / 历史 remote icon 迁入。
   - `dns-sd` 辅助发现、刷新模式与更细粒度取消。
-  - 安装期事实源统一。
 
 ## 事实源
 
@@ -112,10 +111,10 @@
     - 修复 tarball 缺少 `scripts/postinstall.mjs` 导致的全局安装失败
     - 新增 `verify-package-install` 自动验收脚本
     - 已实测 `npm pack`、隔离式全局安装、安装后的 `lsm doctor`、`lsm serve`、`lsm-mcp`
+    - 新安装的 `postinstall` 已直接写入 SQLite，安装包目录不再残留旧 `environment-checks.json`
 - 未完成：
   - 旧图标清理、去重策略、历史 remote icon 迁入
   - `dns-sd` 辅助发现、刷新模式深化、更细粒度取消
-  - `postinstall` 与 SQLite 的统一事实源
 - 阻塞：
   - 当前没有硬阻塞
 
@@ -123,4 +122,3 @@
 
 1. 先补图标资产治理：清理 / 去重 / 历史 remote icon 迁入
 2. 再补 `dns-sd` 辅助发现、刷新模式和更细粒度取消
-3. 最后回到安装期事实源统一

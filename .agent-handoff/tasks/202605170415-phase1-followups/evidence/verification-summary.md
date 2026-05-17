@@ -17,6 +17,7 @@
   - 结果：通过，能返回 `node`、`npm`、`data-dir`、`nmap` 的实时环境状态。
 - `npm run verify:package-install -- --report .agent-handoff/tasks/202605170415-phase1-followups/evidence/package-install-report.json`
   - 结果：通过，覆盖 `npm pack`、隔离式全局安装、安装后的 `lsm doctor`、`lsm serve`、`lsm-mcp` smoke。
+  - 额外确认：安装后的包目录 `sqlitePresent=true`、`legacyChecksPresent=false`。
 - `buildRuntimeStatus`
   - 结果：已具备顺带触发图标 reconcile 的入口；单个历史 remote icon 拉取失败不会再让整体状态读取失败。
 
@@ -72,4 +73,3 @@
 
 - 图标正式链路已经打通，但旧图标清理、去重策略和历史 remote icon 迁入还没做完。
 - `dns-sd` 辅助发现、刷新模式和更细粒度取消还没做。
-- `postinstall` 仍是“写 JSON，运行时再导入 SQLite”的旧思路。

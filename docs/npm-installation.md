@@ -16,6 +16,7 @@
 
 - 必须依赖尽量放在 npm 依赖中，由 npm 自身安装。
 - 必要环境检测包括 Node 版本、平台、数据目录写入权限和可执行文件 PATH。
+- 安装期环境检测结果直接写入 SQLite 统一数据入口；旧 `environment-checks.json` 只作为历史兼容迁移来源，不再作为新安装的主事实源。
 - 如果出现未来确实必须的系统依赖，安装脚本可按平台调用 Homebrew、apt、dnf、pacman、winget 或 choco；无法自动安装时给出明确错误并退出。
 - `nmap` 是可选增强依赖。安装脚本检测不到 `nmap` 时，在可交互 TTY 中提示用户是否安装；非交互环境只打印提示，不阻断 npm 安装。
 - 用户拒绝安装 `nmap` 时，应用继续使用内置扫描器。
@@ -40,6 +41,9 @@
 - 面板 smoke：`PATH="$TMP_PREFIX/bin:$PATH" lsm serve --host 127.0.0.1 --port <port>`
 - MCP smoke：`PATH="$TMP_PREFIX/bin:$PATH" lsm-mcp`
 - 仓库内一键验收：`npm run verify:package-install`
+- 安装后额外核对：
+  - 已安装包目录下存在 `.data/lsm.sqlite`
+  - 已安装包目录下不存在 `.data/install/environment-checks.json`
 
 这里推荐临时 `--prefix`，目的是复验发布产物本身，又不污染开发机原有全局 npm 环境。
 

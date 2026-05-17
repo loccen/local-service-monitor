@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -202,6 +202,9 @@ async function main() {
       ...process.env,
       PATH: `${resolve(prefixDir, "bin")}:${process.env.PATH ?? ""}`
     };
+    const installedPackageDir = resolve(prefixDir, "lib", "node_modules", "local-service-monitor");
+    const sqlitePath = resolve(installedPackageDir, ".data", "lsm.sqlite");
+    const legacyChecksPath = resolve(installedPackageDir, ".data", "install", "environment-checks.json");
     const doctor = await runCommand("lsm", ["doctor"], {
       cwd: runRoot,
       env
@@ -235,7 +238,10 @@ async function main() {
       install: {
         command: `npm install -g --prefix ${prefixDir} ${tarballPath}`,
         stdout: install.stdout.trim(),
-        stderr: install.stderr.trim()
+        stderr: install.stderr.trim(),
+        installedPackageDir,
+        sqlitePresent: await access(sqlitePath).then(() => true).catch(() => false),
+        legacyChecksPresent: await access(legacyChecksPath).then(() => true).catch(() => false)
       },
       doctor: {
         command: "lsm doctor",

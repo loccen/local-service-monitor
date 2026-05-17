@@ -70,6 +70,9 @@
   - `PATH="$TMP_PREFIX/bin:$PATH" lsm doctor`
   - `PATH="$TMP_PREFIX/bin:$PATH" lsm serve --host 127.0.0.1 --port <port>`，随后访问 `/api/runtime/status`
   - `PATH="$TMP_PREFIX/bin:$PATH" lsm-mcp`，并完成 `initialize` / `tools/list`
+- 安装期事实源还要确认：
+  - 已安装包目录下存在 `.data/lsm.sqlite`
+  - 已安装包目录下不存在 `.data/install/environment-checks.json`
 - 可重复执行的自动验收命令：`npm run verify:package-install`
 
 ## 注意事项

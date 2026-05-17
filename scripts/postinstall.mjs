@@ -1,11 +1,11 @@
-import { access, mkdir, writeFile } from "node:fs/promises";
+import { access, mkdir, rm } from "node:fs/promises";
 import { constants } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const repoRoot = new URL("../", import.meta.url);
-const dataDir = new URL("../.data/install/", import.meta.url);
-const reportPath = new URL("./environment-checks.json", dataDir);
+const dataDir = new URL("../.data/", import.meta.url);
+const legacyReportPath = new URL("./environment-checks.json", new URL("./install/", dataDir));
 
 function detectNmap() {
   const result = spawnSync("nmap", ["--version"], {
@@ -43,6 +43,19 @@ async function ensureWritable(dirUrl) {
   await access(dirname(dirPath), constants.W_OK);
 }
 
+async function writeChecksToSqlite(checks) {
+  const { openSqliteDataStore } = await import(new URL("../dist/db/index.js", import.meta.url));
+  const store = openSqliteDataStore({ rootDir: repoRoot.pathname });
+
+  try {
+    // 先确保默认配置存在，再把安装期检查写入统一数据入口。
+    store.repositories.appConfig.get();
+    store.repositories.environmentChecks.replaceAll(checks);
+  } finally {
+    store.close();
+  }
+}
+
 async function main() {
   const major = Number(process.versions.node.split(".")[0] ?? "0");
   if (major < 22) {
@@ -53,15 +66,11 @@ async function main() {
 
   await ensureWritable(dataDir);
 
-  const report = {
-    generatedAt: new Date().toISOString(),
-    cwd: repoRoot.pathname,
-    checks: [detectNmap()]
-  };
+  const checks = [detectNmap()];
+  await writeChecksToSqlite(checks);
+  await rm(legacyReportPath, { force: true }).catch(() => undefined);
 
-  await writeFile(reportPath, JSON.stringify(report, null, 2), "utf8");
-
-  if (!report.checks[0].available) {
+  if (!checks[0].available) {
     console.warn("[local-service-monitor] 未检测到 nmap，后续将使用内置扫描器。");
   }
 }
