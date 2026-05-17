@@ -74,6 +74,8 @@
 
 - `node dist/cli/bin/lsm.js scan --mode quick --target 127.0.0.1/32 --ports 4310`
   - 结果：通过，实际返回 `backendUsed=nmap`，并生成 `scanRunId=scan-20260517-024722288`。
+- `node dist/cli/bin/lsm.js scan --mode full --target 127.0.0.1/32`
+  - 结果：通过，实际返回 `backendUsed=nmap`，并生成 `scanRunId=scan-20260517-032317356`。
 - `tests/integration/service-detection-regression.test.ts`
   - 结果：通过。
 - 半真实探测 `createServerApp + probeServiceEndpoint`
@@ -95,6 +97,8 @@
   - 结果：`passed=true`。
 - `src/web/visual-qa/scans/visual-qa-report.json`
   - 结果：`passed=true`，当前实现基线与目标页 `diffPixels=0`。
+- `src/web/visual-qa/scans/manual-flow-full-scan-pending.png`
+  - 结果：已记录 `full` 扫描任务在面板中进入队列 / 待执行状态；完成态截图仍缺。
 - `src/web/visual-qa/settings/visual-qa-report.json`
   - 结果：`passed=true`。
 
