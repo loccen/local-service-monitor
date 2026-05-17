@@ -67,6 +67,50 @@ function hashBytes(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+async function hasUsableAssetFile(localPath: string): Promise<boolean> {
+  try {
+    const info = await stat(localPath);
+    return info.isFile() && info.size > 0;
+  } catch {
+    return false;
+  }
+}
+
+async function findUsableAssetById(
+  store: DataStore,
+  assetId: string | null | undefined
+): Promise<IconAsset | null> {
+  if (!assetId) {
+    return null;
+  }
+
+  const asset = store.repositories.iconAssets.get(assetId);
+  if (!asset) {
+    return null;
+  }
+
+  return (await hasUsableAssetFile(asset.localPath)) ? asset : null;
+}
+
+async function findUsableAssetBySourceUrl(
+  store: DataStore,
+  serviceId: string,
+  source: IconAsset["source"],
+  sourceUrl: string
+): Promise<IconAsset | null> {
+  const candidates = store.repositories.iconAssets
+    .listByService(serviceId)
+    .filter((asset) => asset.source === source && asset.sourceUrl === sourceUrl);
+
+  for (const candidate of candidates) {
+    if (await hasUsableAssetFile(candidate.localPath)) {
+      return candidate;
+    }
+  }
+
+  return null;
+}
+
 function parseDataUrl(dataUrl: string): { bytes: Uint8Array; mimeType: string } {
   const matched = dataUrl.match(/^data:([^;,]+)?;base64,(.+)$/);
 
@@ -163,20 +207,37 @@ async function persistIconAsset(input: {
   bytes: Uint8Array;
   mimeType: string;
 }): Promise<IconAsset> {
-  const existing = input.store.repositories.iconAssets
+  const assetHash = hashBytes(input.bytes);
+  const relatedAssets = input.store.repositories.iconAssets
     .listByService(input.serviceId)
-    .find(
-      (asset) =>
-        asset.source === input.source &&
-        asset.sourceUrl === input.sourceUrl &&
-        asset.hash === hashBytes(input.bytes)
-    );
-
-  if (existing) {
-    return existing;
-  }
+    .filter((asset) => asset.source === input.source);
+  const exactMatch = relatedAssets.find(
+    (asset) => asset.sourceUrl === input.sourceUrl && asset.hash === assetHash
+  );
+  const reusableByHash = relatedAssets.find((asset) => asset.hash === assetHash);
 
   const savedFile = await writeIconFile(input.store, input.bytes, input.mimeType, input.sourceUrl);
+
+  if (exactMatch) {
+    return input.store.repositories.iconAssets.save({
+      ...exactMatch,
+      sourceUrl: input.sourceUrl,
+      localPath: savedFile.localPath,
+      mimeType: input.mimeType,
+      hash: savedFile.hash
+    });
+  }
+
+  if (reusableByHash) {
+    return input.store.repositories.iconAssets.save({
+      ...reusableByHash,
+      sourceUrl: input.sourceUrl,
+      localPath: savedFile.localPath,
+      mimeType: input.mimeType,
+      hash: savedFile.hash
+    });
+  }
+
   return input.store.repositories.iconAssets.save({
     id: randomUUID(),
     serviceId: input.serviceId,
@@ -225,23 +286,37 @@ export async function ensureAutoIconAsset(
   store: DataStore,
   service: Service
 ): Promise<{ asset: IconAsset; publicUrl: string } | null> {
-  const existing = store.repositories.iconAssets
-    .listByService(service.id)
-    .find((asset) => asset.source === "auto-favicon");
-
-  if (existing) {
+  const activeAsset = await findUsableAssetById(store, parsePublicPathAssetId(service.iconUrl));
+  if (activeAsset?.serviceId === service.id && activeAsset.source === "auto-favicon") {
     return {
-      asset: existing,
-      publicUrl: toPublicPath(existing.id)
+      asset: activeAsset,
+      publicUrl: toPublicPath(activeAsset.id)
     };
   }
 
-  if (!service.iconUrl || service.iconUrl.startsWith("/api/icon-assets/")) {
+  if (!service.iconUrl) {
+    return null;
+  }
+
+  if (service.iconUrl.startsWith("/api/icon-assets/")) {
     return null;
   }
 
   if (!/^https?:\/\//.test(service.iconUrl)) {
     return null;
+  }
+
+  const existing = await findUsableAssetBySourceUrl(
+    store,
+    service.id,
+    "auto-favicon",
+    service.iconUrl
+  );
+  if (existing) {
+    return {
+      asset: existing,
+      publicUrl: toPublicPath(existing.id)
+    };
   }
 
   const fetched = await fetchRemoteIcon(service.iconUrl);
@@ -298,7 +373,14 @@ export async function reconcileServiceIconAsset(
     }
   } else if (service.iconSource === "custom" && service.iconUrl) {
     const sourceUrl = service.iconUrl;
-    if (sourceUrl.startsWith("data:")) {
+    const activeCustomAsset = await findUsableAssetById(store, parsePublicPathAssetId(sourceUrl));
+
+    if (activeCustomAsset?.serviceId === service.id && activeCustomAsset.source === "custom-upload") {
+      nextService = store.repositories.services.updateUserPreferences(service.id, {
+        iconSource: "custom",
+        iconUrl: toPublicPath(activeCustomAsset.id)
+      }) ?? nextService;
+    } else if (sourceUrl.startsWith("data:")) {
       const saved = await saveCustomIconAsset(store, service.id, sourceUrl);
       nextService = store.repositories.services.updateUserPreferences(service.id, {
         iconSource: "custom",
@@ -306,7 +388,18 @@ export async function reconcileServiceIconAsset(
       }) ?? nextService;
       migrated = true;
     } else if (/^https?:\/\//.test(sourceUrl)) {
-      const saved = await saveCustomIconAssetFromUrl(store, service.id, sourceUrl);
+      const existing = await findUsableAssetBySourceUrl(
+        store,
+        service.id,
+        "custom-upload",
+        sourceUrl
+      );
+      const saved = existing
+        ? {
+            asset: existing,
+            publicUrl: toPublicPath(existing.id)
+          }
+        : await saveCustomIconAssetFromUrl(store, service.id, sourceUrl);
       nextService = store.repositories.services.updateUserPreferences(service.id, {
         iconSource: "custom",
         iconUrl: saved.publicUrl

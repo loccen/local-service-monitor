@@ -384,6 +384,86 @@ describe("SQLite 数据层", () => {
     }
   });
 
+  it("buildRuntimeStatus 会复用已落库的历史 remote icon 资产", async () => {
+    const rootDir = await createTempRoot();
+    const paths = createRuntimePaths(rootDir);
+    const autoRemoteUrl = "http://127.0.0.1:4311/favicon.ico";
+    const customRemoteUrl = "http://127.0.0.1:4312/logo.png";
+    const store = openSqliteDataStore({ rootDir });
+
+    try {
+      await ensureAppConfig(rootDir, store);
+      store.repositories.hosts.upsertDiscoveredHost(createHost());
+
+      const autoAssetPath = resolve(paths.iconsDir, "auto-existing.png");
+      const customAssetPath = resolve(paths.iconsDir, "custom-existing.png");
+      await writeFile(autoAssetPath, "auto-icon", "utf8");
+      await writeFile(customAssetPath, "custom-icon", "utf8");
+
+      store.repositories.services.upsertDiscoveredService(
+        createService({
+          id: "service-auto-existing",
+          port: 4311,
+          url: "http://127.0.0.1:4311",
+          iconUrl: autoRemoteUrl,
+          iconSource: "auto"
+        })
+      );
+      store.repositories.services.upsertDiscoveredService(
+        createService({
+          id: "service-custom-existing",
+          port: 4312,
+          url: "http://127.0.0.1:4312",
+          iconUrl: customRemoteUrl,
+          iconSource: "custom"
+        })
+      );
+
+      store.repositories.iconAssets.save({
+        id: "auto-existing-asset",
+        serviceId: "service-auto-existing",
+        source: "auto-favicon",
+        sourceUrl: autoRemoteUrl,
+        localPath: autoAssetPath,
+        mimeType: "image/png",
+        hash: "auto-existing-hash",
+        createdAt: "2026-05-17T10:00:00.000Z"
+      });
+      store.repositories.iconAssets.save({
+        id: "custom-existing-asset",
+        serviceId: "service-custom-existing",
+        source: "custom-upload",
+        sourceUrl: customRemoteUrl,
+        localPath: customAssetPath,
+        mimeType: "image/png",
+        hash: "custom-existing-hash",
+        createdAt: "2026-05-17T10:00:00.000Z"
+      });
+    } finally {
+      store.close();
+    }
+
+    await expect(buildRuntimeStatus(rootDir)).resolves.toMatchObject({
+      activeCidr: expect.any(String),
+      environmentChecks: expect.any(Array)
+    });
+
+    const verifiedStore = openSqliteDataStore({ rootDir });
+
+    try {
+      expect(verifiedStore.repositories.services.get("service-auto-existing")?.iconUrl).toBe(
+        "/api/icon-assets/auto-existing-asset/content"
+      );
+      expect(verifiedStore.repositories.services.get("service-custom-existing")?.iconUrl).toBe(
+        "/api/icon-assets/custom-existing-asset/content"
+      );
+      await access(resolve(paths.iconsDir, "auto-existing.png"));
+      await access(resolve(paths.iconsDir, "custom-existing.png"));
+    } finally {
+      verifiedStore.close();
+    }
+  });
+
   it("buildRuntimeStatus 遇到不可访问的历史 remote icon 时不会整体失败", async () => {
     const rootDir = await createTempRoot();
     const store = openSqliteDataStore({ rootDir });
