@@ -1,4 +1,5 @@
 import { Clock3, Radar, Workflow } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { cancelScan, listScans } from "../data/api";
 import type { RuntimeController } from "../data/runtime";
@@ -15,6 +16,7 @@ import {
 
 export function ScansPage() {
   const runtime = useOutletContext<RuntimeController>();
+  const [pendingCancellationIds, setPendingCancellationIds] = useState<string[]>([]);
   const scansResource = useApiResource(
     [],
     (signal) => listScans(signal, { limit: 20 }),
@@ -22,33 +24,80 @@ export function ScansPage() {
   );
 
   const currentScan = scansResource.data?.currentScan ?? null;
-  const queueItems = toScanHistoryItems(scansResource.data?.queue ?? []);
-  const recentItems = toScanHistoryItems(scansResource.data?.recentScans ?? []);
+  const queueScans = scansResource.data?.queue ?? [];
+  const recentScans = scansResource.data?.recentScans ?? [];
+  const queueItems = toScanHistoryItems(queueScans);
+  const recentItems = toScanHistoryItems(recentScans);
   const runtimeScanSummary = toScanSummary(runtime.resource.data);
   const latestCompleted = recentItems.find((item) => item.status === "已完成") ?? null;
+  const pendingCancellationSet = useMemo(
+    () => new Set(pendingCancellationIds),
+    [pendingCancellationIds]
+  );
+  const currentScanCancelPending = Boolean(
+    currentScan && (currentScan.cancelRequestedAt || pendingCancellationSet.has(currentScan.id))
+  );
   const currentScanSummary: ScanSummaryView = currentScan
     ? {
         ...runtimeScanSummary,
-        statusText: currentScan.status === "running" ? "进行中" : "排队中",
-        statusTone: currentScan.status === "running" ? "managed" : "warning",
+        statusText: currentScanCancelPending
+          ? "取消中"
+          : currentScan.status === "running"
+            ? "进行中"
+            : "排队中",
+        statusTone: currentScanCancelPending
+          ? "warning"
+          : currentScan.status === "running"
+            ? "managed"
+            : "warning",
         mode: currentScan.mode === "full" ? "全端口扫描" : currentScan.mode === "refresh" ? "刷新扫描" : "轻量扫描",
         startedAt: formatAbsoluteTime(currentScan.startedAt),
         duration: currentScan.progress?.message ?? currentScan.currentPhase,
         scanner: currentScan.scannerBackend,
         hostCount: currentScan.counts ? String(currentScan.counts.hostsDiscovered) : "--",
         serviceCount: currentScan.counts ? String(currentScan.counts.servicesDiscovered) : "--",
-        actionLabel: "取消当前任务"
+        actionLabel: currentScanCancelPending ? "取消请求已发送" : "取消当前任务"
       }
     : runtimeScanSummary;
 
+  function markCancellationPending(scanId: string, pending: boolean) {
+    setPendingCancellationIds((current) => {
+      const next = new Set(current);
+      if (pending) {
+        next.add(scanId);
+      } else {
+        next.delete(scanId);
+      }
+      return [...next];
+    });
+  }
+
   async function cancelCurrentScan() {
-    if (!currentScan) {
+    if (!currentScan || currentScanCancelPending) {
       return;
     }
 
-    await cancelScan(currentScan.id);
-    scansResource.refresh();
-    runtime.resource.refresh();
+    markCancellationPending(currentScan.id, true);
+
+    try {
+      await cancelScan(currentScan.id);
+      scansResource.refresh();
+      runtime.resource.refresh();
+    } finally {
+      markCancellationPending(currentScan.id, false);
+    }
+  }
+
+  async function cancelQueuedScan(scanId: string) {
+    markCancellationPending(scanId, true);
+
+    try {
+      await cancelScan(scanId);
+      scansResource.refresh();
+      runtime.resource.refresh();
+    } finally {
+      markCancellationPending(scanId, false);
+    }
   }
 
   return (
@@ -71,6 +120,14 @@ export function ScansPage() {
               <button
                 className="button button--secondary"
                 disabled={runtime.pendingScanMode !== null}
+                onClick={() => void runtime.triggerScan("refresh")}
+                type="button"
+              >
+                发起刷新扫描
+              </button>
+              <button
+                className="button button--secondary"
+                disabled={runtime.pendingScanMode !== null}
                 onClick={() => void runtime.triggerScan("full")}
                 type="button"
               >
@@ -78,11 +135,11 @@ export function ScansPage() {
               </button>
               <button
                 className="button button--danger"
-                disabled={!currentScan}
+                disabled={!currentScan || currentScanCancelPending}
                 onClick={() => void cancelCurrentScan()}
                 type="button"
               >
-                取消当前任务
+                {currentScanCancelPending ? "取消请求已发送" : "取消当前任务"}
               </button>
             </div>
           }
@@ -113,8 +170,8 @@ export function ScansPage() {
       <div className="single-page__grid">
         <ScanSummaryCard
           {...currentScanSummary}
-          actionLabel={currentScan ? "取消当前任务" : currentScanSummary.actionLabel}
-          actionDisabled={!currentScan}
+          actionLabel={currentScanSummary.actionLabel}
+          actionDisabled={!currentScan || currentScanCancelPending}
           onAction={() => void cancelCurrentScan()}
           dataUiId="scans-summary-panel"
         />
@@ -143,18 +200,35 @@ export function ScansPage() {
             <div className="section-stack">
               <h3 className="section-subtitle">队列</h3>
               <div className="scan-history-list">
-                {queueItems.map((item) => (
-                  <article key={item.id} className="scan-history-list__item">
-                    <div>
-                      <strong>{item.mode}</strong>
-                      <p>{item.startedAt}</p>
-                    </div>
-                    <div className="scan-history-list__meta">
-                      <StatusBadge compact text={item.status} tone={item.statusTone} />
-                      <p>{item.duration}</p>
-                    </div>
-                  </article>
-                ))}
+                {queueItems.map((item, index) => {
+                  const rawScan = queueScans[index];
+                  const cancelPending = rawScan
+                    ? Boolean(rawScan.cancelRequestedAt || pendingCancellationSet.has(rawScan.id))
+                    : false;
+
+                  return (
+                    <article key={item.id} className="scan-history-list__item">
+                      <div>
+                        <strong>{item.mode}</strong>
+                        <p>{item.startedAt}</p>
+                      </div>
+                      <div className="scan-history-list__meta">
+                        {rawScan ? (
+                          <button
+                            className="button button--ghost scan-history-list__action"
+                            disabled={cancelPending}
+                            onClick={() => void cancelQueuedScan(rawScan.id)}
+                            type="button"
+                          >
+                            {cancelPending ? "取消中" : "取消排队"}
+                          </button>
+                        ) : null}
+                        <StatusBadge compact text={item.status} tone={item.statusTone} />
+                        <p>{item.duration}</p>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </div>
           ) : null}

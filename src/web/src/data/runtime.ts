@@ -4,9 +4,13 @@ import { createScanTask, getRuntimeStatus } from "./api";
 import { useApiResource } from "./useApiResource";
 
 function toActionMessage(mode: ScanMode): string {
-  return mode === "full"
-    ? "已发起全端口扫描，状态刷新后会显示在顶部。"
-    : "已发起扫描，状态刷新后会显示在顶部。";
+  if (mode === "full") {
+    return "已发起全端口扫描，状态刷新后会显示在顶部。";
+  }
+  if (mode === "refresh") {
+    return "已发起刷新扫描，状态刷新后会显示在顶部。";
+  }
+  return "已发起扫描，状态刷新后会显示在顶部。";
 }
 
 export function useRuntimeController() {

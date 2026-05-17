@@ -568,17 +568,21 @@ function scanModeLabel(mode: ScanRun["mode"]): string {
   return "轻量扫描";
 }
 
-function scanStatusLabel(status: ScanRun["status"]): { text: string; tone: StatusTone } {
-  if (status === "running") {
+function scanStatusLabel(scan: ScanRun): { text: string; tone: StatusTone } {
+  if (scan.cancelRequestedAt && (scan.status === "running" || scan.status === "pending")) {
+    return { text: "取消中", tone: "warning" };
+  }
+
+  if (scan.status === "running") {
     return { text: "进行中", tone: "managed" };
   }
-  if (status === "pending") {
+  if (scan.status === "pending") {
     return { text: "排队中", tone: "warning" };
   }
-  if (status === "completed") {
+  if (scan.status === "completed") {
     return { text: "已完成", tone: "success" };
   }
-  if (status === "cancelled") {
+  if (scan.status === "cancelled") {
     return { text: "已取消", tone: "warning" };
   }
   return { text: "失败", tone: "danger" };
@@ -601,7 +605,7 @@ function scanDurationText(scan: ScanRun): string {
 
 export function toScanHistoryItems(scans: ScanRun[]): ScanHistoryItemView[] {
   return scans.map((scan) => {
-    const status = scanStatusLabel(scan.status);
+    const status = scanStatusLabel(scan);
     return {
       id: scan.id,
       mode: scanModeLabel(scan.mode),

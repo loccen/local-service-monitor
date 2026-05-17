@@ -1265,6 +1265,12 @@ input {
   color: var(--text-subtle);
 }
 
+.scan-history-list__action {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
 .scan-history-list__error {
   margin-top: 8px;
   color: var(--red);
