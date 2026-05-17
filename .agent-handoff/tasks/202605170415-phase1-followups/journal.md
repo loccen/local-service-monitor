@@ -123,3 +123,18 @@
 - 遗留：
   - 设置页 / 配置入口仍未实现，顶栏“配置”按钮还是禁用态
   - 更深的刷新模式、取消粒度和完全自定义的 mDNS 面板类型仍可继续补
+
+## 2026-05-17T10:55:00+08:00 设置页与 CLI 导出命令
+
+- 动作：合并设置页子任务，补 `/settings` 页面和顶部配置入口；再合并 CLI 子任务，补 `lsm hosts`、`lsm services`、`lsm export --format json/csv`
+- 结果：
+  - `src/web/src/pages/SettingsPage.tsx` 已上线，复用 `GET /api/config`、`PATCH /api/config`、`GET /api/runtime/status`
+  - 顶栏“配置”按钮已进入 `/settings`
+  - 设置页 visual QA 已通过，新增 `src/web/ui-spec/settings.ui-spec.json` 和 `src/web/visual-qa/settings/visual-qa-report.json`
+  - `src/cli/program.ts` 已补 `hosts`、`services`、`export --format json`、`export --format csv`
+  - 主线已通过 `npm run typecheck`、`npm test`、`npm run build`，当前为 `16` 个测试文件、`51` 个用例
+  - 已用真实扫描数据验证 `node dist/cli/bin/lsm.js hosts`、`services`、`export --format json`、`export --format csv`
+- 遗留：
+  - 扫描链路更深的刷新模式和取消深化仍未实现
+  - 完全不带 `http/web` 语义的自定义 mDNS 面板类型仍不会自动纳入
+  - `export --format csv` 当前只导出服务维度

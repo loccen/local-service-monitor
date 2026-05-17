@@ -2,7 +2,7 @@
 
 - Task ID: `202605170415-phase1-followups`
 - Created At: `2026-05-17T04:19:13+08:00`
-- Updated At: `2026-05-17T10:25:00+08:00`
+- Updated At: `2026-05-17T10:55:00+08:00`
 - Status: `handoff-ready`
 
 ## 目标
@@ -13,6 +13,8 @@
 - 完成后的可见结果：
   - 扫描页已经改成真实 API 驱动，并补了 `image2code-skill` 回归基线与 visual QA 报告。
   - 扫描页已经有刷新扫描入口和队列级取消入口。
+  - 设置页已经上线，并接通顶部“配置”入口。
+  - CLI 已补 `lsm hosts`、`lsm services`、`lsm export --format json/csv`。
   - `Groups` / `Agent Services` 已有通过的 visual QA 报告。
   - 分组页与 Agent 服务页已经具备真实页面动作，不再只是展示层。
   - 图标已经进入正式 `IconAsset` + 本地内容路由链路。
@@ -24,16 +26,18 @@
 
 - 本轮已包含：
   - `src/server/` / `src/db/` 里的 REST 聚合层补齐。
-  - `src/web/` 里的真实数据接入、基础加载/空/失败态、分组页 / Agent 服务页 / 扫描页动作接线。
+  - `src/web/` 里的真实数据接入、基础加载/空/失败态、分组页 / Agent 服务页 / 扫描页 / 设置页动作接线。
   - `src/scanners/` 的误判修复、`arp` / `dns-sd` 辅助发现与回归测试。
   - npm 打包安装验收链和仓库内证据。
-  - `image2code-skill` visual QA runner 在 `Groups` / `Agent Services` / `Scans` 上的真实报告。
+  - `image2code-skill` visual QA runner 在 `Groups` / `Agent Services` / `Scans` / `Settings` 上的真实报告。
   - 扫描页真实 API 接入与 `GET /api/scans` 聚合接口。
+  - 设置页真实 API 接入与 `/settings` 路由。
+  - CLI 的 `hosts` / `services` / `export --format json|csv`。
   - `IconAsset` 本地文件保存、内容路由、自定义上传和自动 favicon 回填。
   - `claim existing service` 页面链路与组合回归。
 - 本轮仍未完成：
-  - 设置页与配置入口。
-  - 扫描链路里更深的刷新 / 取消控制，以及更保守之外的自定义 mDNS 面板类型覆盖。
+  - 扫描链路里更深的刷新 / 取消控制。
+  - 完全不带 `http/web` 语义的自定义 mDNS 面板类型覆盖。
 
 ## 事实源
 
@@ -67,6 +71,7 @@
 - `src/web/visual-qa/groups/visual-qa-report.json`
 - `src/web/visual-qa/agent-services/visual-qa-report.json`
 - `src/web/visual-qa/scans/visual-qa-report.json`
+- `src/web/visual-qa/settings/visual-qa-report.json`
 
 ## 当前状态
 
@@ -84,14 +89,22 @@
     - `POST /api/agents/install-rules`
   - 前端：
     - 顶栏接入真实 runtime / scan 状态。
-    - `Hosts`、`Groups`、`Agent Services`、`Scans` 改成真实 API 驱动。
-    - `Groups` / `Agent Services` / `Scans` 已补 visual QA 报告并通过。
+    - `Hosts`、`Groups`、`Agent Services`、`Scans`、`Settings` 改成真实 API 驱动。
+    - `Groups` / `Agent Services` / `Scans` / `Settings` 已补 visual QA 报告并通过。
     - 扫描页已补：
       - `GET /api/scans` 当前任务 / 队列 / 最近任务聚合读取
       - 当前任务摘要、失败原因、主机数 / 服务数、队列展示
       - 轻量扫描 / 刷新扫描 / 全端口扫描 / 取消当前任务按钮接线
       - 队列级取消按钮
       - `src/web/ui-spec/scans.ui-spec.json`
+      - 基于当前实现的回归基线图与 visual QA 报告
+    - 设置页已补：
+      - 顶栏“配置”按钮进入 `/settings`
+      - `GET /api/config` 表单读取
+      - `PATCH /api/config` 保存
+      - `GET /api/runtime/status` 中 `environmentChecks` 展示
+      - `nmap` 可用性 / 版本 / 检测时间 / 重新检测按钮
+      - `src/web/ui-spec/settings.ui-spec.json`
       - 基于当前实现的回归基线图与 visual QA 报告
     - 分组页已补：
       - 分组改名
@@ -119,6 +132,12 @@
     - 修复受管服务镜像改名会被 refresh 覆盖回旧值，并补 `tests/unit/runtime.test.ts`
     - 修复 `claimExistingService` 只给端口时对 `::1` / 本机现有进程的定位问题
     - 新增 `GET /api/scans` 聚合接口与 `listScans` 运行时分组逻辑，并补 `tests/unit/runtime.test.ts` / `tests/integration/server-api.test.ts`
+  - CLI：
+    - 新增 `lsm hosts`
+    - 新增 `lsm services`
+    - 新增 `lsm export --format json`
+    - 新增 `lsm export --format csv`
+    - 补 `tests/unit/cli-program.test.ts`
   - 扫描识别与发现：
     - 不再把本项目面板误判成 `spring-boot`
     - 不再把前端回退路由返回的 `/v2/` 误判成 `docker-registry`
@@ -133,7 +152,6 @@
     - 安装验收已覆盖“服务启动后历史 remote icon 回写到 `/api/icon-assets/<id>/content` 且可读取内容”
     - 已确认安装包目录 `sqlitePresent=true`、`legacyChecksPresent=false`
 - 未完成：
-  - 设置页 / 配置入口
   - 扫描链路更深的刷新模式与取消深化
   - 完全不带 `http/web` 语义的自定义 mDNS 面板类型仍不会自动纳入
 - 阻塞：
@@ -141,5 +159,5 @@
 
 ## 下一步
 
-1. 先补设置页 / 配置入口，把当前禁用按钮接成真实页面
-2. 再补扫描链路更深的刷新模式和取消深化
+1. 先补扫描链路更深的刷新模式和取消深化
+2. 再评估是否需要为完全自定义的 mDNS 面板类型补可配置纳入策略

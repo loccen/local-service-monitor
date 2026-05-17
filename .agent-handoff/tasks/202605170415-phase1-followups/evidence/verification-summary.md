@@ -5,7 +5,7 @@
 ## 构建与测试
 
 - `npm test`
-  - 结果：通过，当前为 `16` 个测试文件、`47` 个用例。
+  - 结果：通过，当前为 `16` 个测试文件、`51` 个用例。
 - `npm run typecheck`
   - 结果：通过。
 - `npm run build`
@@ -15,6 +15,14 @@
 
 - `node dist/cli/bin/lsm.js doctor`
   - 结果：通过，能返回 `node`、`npm`、`data-dir`、`nmap` 的实时环境状态。
+- `node dist/cli/bin/lsm.js hosts`
+  - 结果：通过，能输出当前发现主机 JSON。
+- `node dist/cli/bin/lsm.js services`
+  - 结果：通过，能输出当前发现服务 JSON。
+- `node dist/cli/bin/lsm.js export --format json`
+  - 结果：通过，能同时导出 `hosts` 与 `services`。
+- `node dist/cli/bin/lsm.js export --format csv`
+  - 结果：通过，能输出服务维度 CSV 表头和记录行。
 - `npm run verify:package-install -- --report .agent-handoff/tasks/202605170415-phase1-followups/evidence/package-install-report.json`
   - 结果：通过，覆盖 `npm pack`、隔离式全局安装、安装后的 `lsm doctor`、`lsm serve`、`lsm-mcp` smoke。
   - 额外确认：安装后的包目录 `sqlitePresent=true`、`legacyChecksPresent=false`。
@@ -53,6 +61,8 @@
   - 结果：通过页面完成服务改名、停止、重新启动、成员添加 / 移除、图标上传 / 自动图标切回。
 - Agent 服务页真实链路
   - 结果：通过页面完成登记表单提交、`release`、`claim existing service`、登记后自动启动再 `release`。
+- 设置页真实链路
+  - 结果：通过，顶栏“配置”按钮可进入 `/settings`，页面可展示并保存当前扫描配置与 `nmap` 检测状态。
 
 ## 扫描识别与发现
 
@@ -79,9 +89,11 @@
   - 结果：`passed=true`。
 - `src/web/visual-qa/scans/visual-qa-report.json`
   - 结果：`passed=true`，当前实现基线与目标页 `diffPixels=0`。
+- `src/web/visual-qa/settings/visual-qa-report.json`
+  - 结果：`passed=true`。
 
 ## 已知限制
 
-- 设置页 / 配置入口当前还没做。
 - 完全不带 `http/web` 语义的自定义 mDNS 面板类型仍不会自动纳入。
 - 扫描链路里更深的刷新模式和更细粒度取消还没做。
+- `export --format csv` 当前只导出服务维度，不含 hosts 维度 CSV。

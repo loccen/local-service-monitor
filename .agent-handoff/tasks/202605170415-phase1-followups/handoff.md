@@ -2,7 +2,7 @@
 
 ## 已验证基线
 
-- `main` 当前已合入七块主线改动：
+- `main` 当前已合入多块主线改动：
   - REST 详情与写接口
   - 前端真实 API 接入
   - 扫描页真实 API 接入与 `/api/scans` 聚合接口
@@ -20,6 +20,7 @@
   - `src/web/visual-qa/groups/visual-qa-report.json`
   - `src/web/visual-qa/agent-services/visual-qa-report.json`
   - `src/web/visual-qa/scans/visual-qa-report.json`
+  - `src/web/visual-qa/settings/visual-qa-report.json`
 - 已实测通过：
   - 服务启动链路：
     - `lsm serve` 启动成功后会后台执行一次图标治理 / 轻量检测
@@ -34,6 +35,14 @@
     - `ScansPage` 已显示当前任务摘要、队列、最近任务、失败原因和主机 / 服务计数
     - `ScansPage` 已提供刷新扫描入口和队列级取消按钮
     - `src/web/visual-qa/scans/visual-qa-report.json` 为 `passed=true`
+  - 设置页真实链路：
+    - 顶栏“配置”按钮已进入 `/settings`
+    - 设置页已展示当前后端、`nmap` 可用性 / 版本 / 检测时间、重新检测按钮和可保存的扫描配置
+    - `src/web/visual-qa/settings/visual-qa-report.json` 为 `passed=true`
+  - CLI 导出链路：
+    - `lsm hosts`、`lsm services` 可输出当前发现结果 JSON
+    - `lsm export --format json` 可同时导出 hosts 与 services
+    - `lsm export --format csv` 可导出服务维度 CSV
   - 分组页页面动作：成员添加 / 移除、图标上传 / 自动图标切回
   - Agent 服务页页面动作：登记表单、`release`、`claim existing service`、登记后自动启动再 `release`
   - 服务记录里的自动图标已能回到 `/api/icon-assets/<id>/content`
@@ -41,16 +50,15 @@
 
 ## 还没做完
 
-- 设置页 / 配置入口还没做。
 - 扫描链路更深的刷新模式和取消深化还没做。
 - 完全不带 `http/web` 语义的自定义 mDNS 面板类型当前仍不会自动纳入。
 
 ## 下一个 agent 先做什么
 
-- 不要回到已经完成的图标治理和已补上的基础扫描入口，先做设置页。
+- 不要回到已经完成的图标治理、设置页和基础 CLI 导出，先做扫描控制深化。
 - 建议顺序：
-  - 先补设置页 / 配置入口
-  - 再补扫描链路更深的刷新模式 / 更细粒度取消
+  - 先补扫描链路更深的刷新模式 / 更细粒度取消
+  - 再评估是否需要为完全自定义的 mDNS 面板类型补可配置纳入策略
 
 ## 先看哪些文件
 
@@ -60,9 +68,12 @@
 - `.agent-handoff/tasks/202605170415-phase1-followups/evidence/verification-summary.md`
 - `.agent-handoff/tasks/202605170415-phase1-followups/evidence/frontend-ui-qa-20260517.md`
 - `src/web/ui-spec/scans.ui-spec.json`
+- `src/web/ui-spec/settings.ui-spec.json`
 - `src/web/visual-qa/scans/visual-qa-report.json`
 - `src/web/src/App.tsx`
 - `src/web/src/pages/ScansPage.tsx`
+- `src/web/src/pages/SettingsPage.tsx`
+- `src/cli/program.ts`
 - `src/core/icon-assets.ts`
 - `src/scanners/mdns-discovery.ts`
 - `src/scanners/network.ts`
@@ -76,3 +87,4 @@
 - `node:sqlite` 的 experimental warning 仍会出现，不要把它误判成新的失败。
 - 服务启动 warmup 和用户首次访问 `/api/runtime/status` 仍可能并发各跑一次治理；当前实现是幂等的，但后续如果继续改图标链路，要保留这个前提。
 - 当前 mDNS 筛选策略是刻意保守的；如果后续要纳入更多自定义 service type，要明确避免把明显非 Web 的广播类型扫进来。
+- `export --format csv` 当前只做服务维度导出；如果后续文档明确 hosts 维度 CSV 或筛选参数，再继续扩。

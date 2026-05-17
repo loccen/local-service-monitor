@@ -82,6 +82,7 @@ function createHostListItem(overrides: Partial<HostListItem> = {}): HostListItem
     lastStatus: "online",
     firstSeen: "2026-05-17T09:00:00.000Z",
     lastSeen: "2026-05-17T10:00:00.000Z",
+    serviceCount: 1,
     services: [createService()],
     ...overrides
   };

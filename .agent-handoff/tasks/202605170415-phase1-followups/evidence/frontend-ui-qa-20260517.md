@@ -7,6 +7,7 @@
 - `Scans` 页面真实 API 数据展示
 - 扫描页刷新扫描入口
 - 扫描页队列级取消按钮
+- `Settings` 页面真实 API 数据展示
 - 分组页服务重命名
 - 分组页受管服务停止 / 启动
 - 分组页成员添加 / 移除
@@ -18,7 +19,7 @@
 - Agent 服务页 `release` 页面回归
 - Agent 服务页“纳入现有服务 / claim existing service”页面链路
 - Agent 服务页“登记后自动启动再 release”组合回归
-- 三页 `image2code-skill` visual QA runner
+- 四页 `image2code-skill` visual QA runner
 
 ## 页面准备
 
@@ -39,11 +40,12 @@
   - `claimExistingService` 现在支持只给端口时识别 `::1` / 本机现有监听进程
 - 前端：
   - 分组页图标上传不再停在 `data:` URL，改成调用正式上传接口
-  - Agent 服务页登记浮层支持两种模式：
+- Agent 服务页登记浮层支持两种模式：
     - `登记并启动`
     - `纳入现有服务`
 - 扫描页不再读取 `mockData`，改成通过 `GET /api/scans` 拉当前任务、队列和最近任务
   - 扫描页新增“发起刷新扫描”和“取消排队”入口
+- 设置页已补 `/settings` 路由，复用 `GET /api/config`、`PATCH /api/config`、`GET /api/runtime/status`
 
 ## 执行命令
 
@@ -69,6 +71,9 @@ node /Users/loccen/.codex/skills/image2code-skill/scripts/prototype-normalizer.m
 node /Users/loccen/.codex/skills/image2code-skill/scripts/visual-qa-runner.mjs \
   --spec src/web/ui-spec/scans.ui-spec.json \
   --out src/web/visual-qa/scans
+node /Users/loccen/.codex/skills/image2code-skill/scripts/visual-qa-runner.mjs \
+  --spec src/web/ui-spec/settings.ui-spec.json \
+  --out src/web/visual-qa/settings
 node --input-type=module ...Playwright agent-services 登记 + release...
 node --input-type=module ...Playwright agent-services claim existing...
 node --input-type=module ...Playwright groups 成员增删 + 图标上传 / 自动图标...
@@ -82,18 +87,23 @@ node --input-type=module ...Playwright agent-services 登记后自动启动再 r
 - `npm run build`
   - 通过
 - `npm test`
-  - 通过，当前 `16` 个测试文件、`47` 个用例
+  - 通过，当前 `16` 个测试文件、`51` 个用例
 - `src/web/visual-qa/groups/visual-qa-report.json`
   - `passed=true`
 - `src/web/visual-qa/agent-services/visual-qa-report.json`
   - `passed=true`
 - `src/web/visual-qa/scans/visual-qa-report.json`
   - `passed=true`
+- `src/web/visual-qa/settings/visual-qa-report.json`
+  - `passed=true`
 - 扫描页基线：
   - `src/web/ui-spec/scans.ui-spec.json`
   - `docs/assets/scans-page-baseline-2k.normalization.json`
   - `.agent-handoff/tasks/202605170415-phase1-followups/evidence/scans-page-layout.json`
   - 已包含刷新扫描入口和队列级取消按钮
+- 设置页基线：
+  - `src/web/ui-spec/settings.ui-spec.json`
+  - `docs/assets/settings-page-baseline-2k.normalization.json`
 - 分组页手工链路：
   - 通过页面把 `127.0.0.1:4310:http` 加入当前分组
   - 再通过页面把它移出当前分组

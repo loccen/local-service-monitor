@@ -24,16 +24,16 @@
   "failures": [],
   "warnings": [],
   "artifacts": {
-    "actualScreenshot": "/Users/loccen/Documents/local-service-monitor-wt-settings/src/web/visual-qa/settings/actual.png",
-    "pageDiff": "/Users/loccen/Documents/local-service-monitor-wt-settings/src/web/visual-qa/settings/page-diff.png",
+    "actualScreenshot": "/Users/loccen/Documents/local-service-monitor/src/web/visual-qa/settings/actual.png",
+    "pageDiff": "/Users/loccen/Documents/local-service-monitor/src/web/visual-qa/settings/page-diff.png",
     "failedRegions": [],
-    "report": "/Users/loccen/Documents/local-service-monitor-wt-settings/src/web/visual-qa/settings/visual-qa-report.json"
+    "report": "/Users/loccen/Documents/local-service-monitor/src/web/visual-qa/settings/visual-qa-report.json"
   },
   "pageDiff": {
     "compared": true,
-    "diffPixels": 315,
+    "diffPixels": 1838,
     "totalPixels": 2146304,
-    "diffRatio": 0.00014676392533396947,
-    "diffFile": "/Users/loccen/Documents/local-service-monitor-wt-settings/src/web/visual-qa/settings/page-diff.png"
+    "diffRatio": 0.0008563558563931297,
+    "diffFile": "/Users/loccen/Documents/local-service-monitor/src/web/visual-qa/settings/page-diff.png"
   }
 }
