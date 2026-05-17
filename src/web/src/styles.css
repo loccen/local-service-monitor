@@ -45,7 +45,8 @@ body {
 button,
 input,
 select,
-a {
+a,
+textarea {
   font: inherit;
 }
 
@@ -889,6 +890,12 @@ input {
   color: var(--text-main);
 }
 
+.button--nav-active {
+  border-color: rgba(46, 128, 255, 0.32);
+  color: var(--blue-strong);
+  background: linear-gradient(135deg, rgba(46, 128, 255, 0.1), rgba(255, 255, 255, 0.94));
+}
+
 .button--danger {
   border: 1px solid rgba(239, 68, 68, 0.28);
   background: rgba(255, 255, 255, 0.95);
@@ -1254,6 +1261,85 @@ input {
   grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
 }
 
+.settings-page__grid {
+  align-items: start;
+}
+
+.settings-page__stack {
+  display: grid;
+  gap: 18px;
+  min-height: 0;
+}
+
+.settings-check-header,
+.settings-check-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-check-header {
+  margin-bottom: 18px;
+}
+
+.settings-check-header strong,
+.settings-check-card__header strong {
+  display: block;
+}
+
+.settings-check-header p,
+.settings-check-card__header p {
+  margin: 4px 0 0;
+  color: var(--text-subtle);
+  font-size: 13px;
+}
+
+.settings-check-list {
+  display: grid;
+  gap: 12px;
+}
+
+.settings-check-card {
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line-soft);
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.settings-check-card__meta {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+}
+
+.settings-check-card__meta div {
+  display: grid;
+  gap: 4px;
+}
+
+.settings-check-card__meta dt {
+  color: var(--text-subtle);
+  font-size: 13px;
+}
+
+.settings-check-card__meta dd {
+  margin: 0;
+  color: var(--text-main);
+  word-break: break-word;
+}
+
+.settings-form {
+  display: grid;
+  gap: 18px;
+}
+
+.settings-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
 .scan-history-list__item strong {
   display: block;
 }
@@ -1308,7 +1394,8 @@ input {
   .metric-grid,
   .detail-footer-actions,
   .single-page__grid,
-  .agent-bottom-grid {
+  .agent-bottom-grid,
+  .settings-form-grid {
     grid-template-columns: 1fr;
   }
 
