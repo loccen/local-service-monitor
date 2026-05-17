@@ -40,6 +40,7 @@ export interface OpenPortRecord {
   port: number;
   source: string;
   sources?: string[];
+  pathHint?: string | null;
   hostname?: string | null;
   bindAddress?: string | null;
   processId?: number | null;

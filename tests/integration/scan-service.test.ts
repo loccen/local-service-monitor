@@ -272,7 +272,8 @@ describe("扫描写库集成", () => {
               address: "127.0.0.1",
               port,
               source: "mdns",
-              preferredProtocol: "http"
+              preferredProtocol: "http",
+              pathHint: "/app"
             }
           ]
         };
@@ -315,6 +316,7 @@ describe("扫描写库集成", () => {
         expect.objectContaining({
           hostAddress: "127.0.0.1",
           port,
+          url: `http://127.0.0.1:${port}/app`,
           sources: expect.arrayContaining(["builtin:tcp-connect", "mdns"])
         })
       ]);

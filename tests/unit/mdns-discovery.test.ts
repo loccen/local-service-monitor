@@ -60,6 +60,7 @@ Timestamp     A/R Flags if Domain               Service Type         Instance Na
     const resolveOutput = `
 Lookup Local UI._http._tcp.local.
 10:03:12.333  Local UI._http._tcp.local. can be reached at devbox.local.:4317 (interface 15)
+ path=/app
 `;
 
     expect(parseDnsSdBrowseOutput(browseOutput, "_http._tcp")).toEqual([
@@ -72,7 +73,8 @@ Lookup Local UI._http._tcp.local.
       serviceType: "_http._tcp",
       instanceName: "Local UI",
       hostname: "devbox.local",
-      port: 4317
+      port: 4317,
+      pathHint: "/app"
     });
   });
 
@@ -100,6 +102,7 @@ Timestamp     A/R Flags if Domain               Service Type         Instance Na
           stdout = `
 Lookup Local UI._http._tcp.local.
 10:03:12.333  Local UI._http._tcp.local. can be reached at devbox.local.:4317 (interface 15)
+ path=/app
 `;
         }
 
@@ -129,6 +132,7 @@ Lookup Local UI._http._tcp.local.
         sources: ["mdns"],
         hostname: "devbox.local",
         preferredProtocol: "http",
+        pathHint: "/app",
         serviceHint: "http"
       }
     ]);

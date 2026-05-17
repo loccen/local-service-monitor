@@ -36,6 +36,19 @@ function toUrlHost(address: string): string {
   return address;
 }
 
+function normalizePathHint(value: string | null | undefined): string {
+  if (!value) {
+    return "/";
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === "/") {
+    return "/";
+  }
+
+  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+}
+
 function isTlsLikelyPort(port: number): boolean {
   return port === 443 || port === 8443;
 }
@@ -235,9 +248,10 @@ export async function probeServiceEndpoint(
   let selectedRoot: RawHttpResponse | null = null;
   let iconUrl: string | null = null;
   const urlHost = toUrlHost(openPort.address);
+  const hintedPath = normalizePathHint(openPort.pathHint);
 
   for (const protocol of protocols) {
-    const baseUrl = new URL(`${protocol}://${urlHost}:${openPort.port}/`);
+    const baseUrl = new URL(`${protocol}://${urlHost}:${openPort.port}${hintedPath}`);
 
     try {
       const response = await fetchWithLocalRedirects(baseUrl, timeoutMs);
@@ -246,7 +260,7 @@ export async function probeServiceEndpoint(
       selectedRoot = response;
       iconUrl =
         extractIconUrl(response.bodySnippet, baseUrl) ??
-        new URL("/favicon.ico", baseUrl).toString();
+        new URL("/favicon.ico", `${protocol}://${urlHost}:${openPort.port}/`).toString();
       observations.push({
         path: "/",
         statusCode: response.statusCode,
@@ -309,7 +323,7 @@ export async function probeServiceEndpoint(
     address: openPort.address,
     port: openPort.port,
     protocol: selectedProtocol,
-    url: `${selectedProtocol}://${urlHost}:${openPort.port}`,
+    url: `${selectedProtocol}://${urlHost}:${openPort.port}${hintedPath === "/" ? "" : hintedPath}`,
     statusCode: selectedRoot.statusCode,
     title: selectedRoot.title,
     serverHeader: selectedRoot.headers.server ?? null,

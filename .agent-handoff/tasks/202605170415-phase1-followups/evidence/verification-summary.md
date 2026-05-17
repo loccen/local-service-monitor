@@ -60,7 +60,7 @@
 - `tests/unit/scanners-network.test.ts`
   - 结果：通过，已覆盖 `arp -a` 输出解析与 CIDR 过滤。
 - `tests/unit/mdns-discovery.test.ts`
-  - 结果：通过，已覆盖 `dns-sd` 浏览输出解析和超时结束子进程。
+  - 结果：通过，已覆盖 `dns-sd` 浏览输出解析、TXT `path` 解析和超时结束子进程。
 
 ## 前端视觉验收
 
@@ -74,5 +74,5 @@
 ## 已知限制
 
 - 图标正式链路已经打通，但旧图标清理、去重策略和历史 remote icon 迁入还没做完。
-- `dns-sd` 当前只覆盖 `_http._tcp` / `_https._tcp`，还没有扩到更多 Web 相关类型，也还没用 TXT 记录补路径提示。
+- `dns-sd` 当前仍只覆盖 `_http._tcp` / `_https._tcp`，还没有扩到更多 Web 相关类型。
 - 刷新模式和更细粒度取消还没做。

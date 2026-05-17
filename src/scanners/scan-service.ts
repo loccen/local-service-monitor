@@ -58,6 +58,7 @@ function mergePortRecord(
     processName: existing.processName ?? incoming.processName ?? null,
     processCommand: existing.processCommand ?? incoming.processCommand ?? null,
     preferredProtocol: existing.preferredProtocol ?? incoming.preferredProtocol ?? null,
+    pathHint: existing.pathHint ?? incoming.pathHint ?? null,
     serviceHint: existing.serviceHint ?? incoming.serviceHint ?? null,
     serviceProduct: existing.serviceProduct ?? incoming.serviceProduct ?? null
   };

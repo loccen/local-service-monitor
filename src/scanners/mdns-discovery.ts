@@ -9,7 +9,7 @@ import type {
 import { cidrContainsAddress } from "./network.js";
 import { mapWithConcurrency } from "./utils.js";
 
-const DEFAULT_BROWSE_TYPES = ["_http._tcp", "_https._tcp"];
+const DEFAULT_BROWSE_TYPES = ["_http._tcp", "_https._tcp", "_webdav._tcp", "_webdavs._tcp"];
 const DEFAULT_DOMAIN = "local";
 const DEFAULT_BROWSE_TIMEOUT_MS = 1_500;
 const DEFAULT_RESOLVE_TIMEOUT_MS = 1_200;
@@ -26,6 +26,7 @@ interface ResolvedInstance {
   instanceName: string;
   hostname: string;
   port: number;
+  pathHint: string | null;
 }
 
 interface CapturedCommandResult {
@@ -91,7 +92,34 @@ function defaultSpawnCommand(command: string, args: string[]): SpawnedCommand {
 }
 
 function preferProtocol(serviceType: string): "http" | "https" {
-  return serviceType.includes("_https.") ? "https" : "http";
+  return serviceType.includes("_https.") || serviceType.includes("_webdavs.") ? "https" : "http";
+}
+
+function normalizePathHint(value: string | null | undefined): string | null {
+  if (!value) {
+    return null;
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  const withLeadingSlash = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  return withLeadingSlash.replace(/\/{2,}/g, "/");
+}
+
+function parseDnsSdTxtPath(stdout: string): string | null {
+  const lines = stdout.split(/\r?\n/);
+
+  for (const line of lines) {
+    const matched = line.match(/(?:^|\s)path=([^\s"]+)/i);
+    if (matched?.[1]) {
+      return normalizePathHint(matched[1]);
+    }
+  }
+
+  return null;
 }
 
 function parseDnsSdBrowseOutput(stdout: string, serviceType: string): BrowseEntry[] {
@@ -148,7 +176,8 @@ function parseDnsSdResolveOutput(
     serviceType,
     instanceName,
     hostname,
-    port
+    port,
+    pathHint: parseDnsSdTxtPath(stdout)
   };
 }
 
@@ -334,7 +363,8 @@ export class DnsSdMdnsDiscovery implements MdnsDiscovery {
             sources,
             hostname: resolved.hostname,
             preferredProtocol: preferProtocol(resolved.serviceType),
-            serviceHint: preferProtocol(resolved.serviceType)
+            pathHint: resolved.pathHint,
+            serviceHint: resolved.serviceType.includes("webdav") ? "webdav" : preferProtocol(resolved.serviceType)
           });
         }
       }

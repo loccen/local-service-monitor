@@ -29,7 +29,7 @@
   - `claim existing service` 页面链路与组合回归。
 - 本轮仍未完成：
   - 图标资产清理 / 去重 / 历史 remote icon 迁入。
-  - `dns-sd` 的更多服务类型、TXT 路径利用、刷新模式与更细粒度取消。
+  - `dns-sd` 的更多服务类型、刷新模式与更细粒度取消。
 
 ## 事实源
 
@@ -109,6 +109,7 @@
     - 不再把前端回退路由返回的 `/v2/` 误判成 `docker-registry`
     - 已补 `arp -a` 解析与主机来源合并
     - 已补 `dns-sd` 浏览 `_http._tcp` / `_https._tcp`，并带超时与子进程结束处理
+    - 已能利用 TXT `path` 回填服务 URL
   - 安装打包：
     - 修复 tarball 缺少 `scripts/postinstall.mjs` 导致的全局安装失败
     - 新增 `verify-package-install` 自动验收脚本
@@ -116,11 +117,11 @@
     - 已确认安装包目录 `sqlitePresent=true`、`legacyChecksPresent=false`
 - 未完成：
   - 旧图标清理、去重策略、历史 remote icon 迁入
-  - `dns-sd` 更多服务类型、TXT 路径利用、刷新模式深化、更细粒度取消
+  - `dns-sd` 更多服务类型、刷新模式深化、更细粒度取消
 - 阻塞：
   - 当前没有硬阻塞
 
 ## 下一步
 
 1. 先补图标资产治理：清理 / 去重 / 历史 remote icon 迁入
-2. 再补 `dns-sd` 扩展类型、TXT 路径利用，以及刷新模式和更细粒度取消
+2. 再补 `dns-sd` 扩展类型，以及刷新模式和更细粒度取消
