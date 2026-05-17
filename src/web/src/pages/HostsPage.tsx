@@ -40,7 +40,7 @@ const metricIcons = {
 
 export function HostsPage() {
   const runtime = useOutletContext<RuntimeController>();
-  const hostsResource = useApiResource([], listHosts, { pollMs: 30_000 });
+  const hostsResource = useApiResource([], listHosts, { pollMs: runtime.uiRefreshPollMs });
   const [searchText, setSearchText] = useState("");
   const [selectedHostId, setSelectedHostId] = useState<string | null>(null);
   const scanSummary = toScanSummary(runtime.resource.data);

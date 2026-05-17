@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ScanMode } from "../../../core/contracts";
-import { createScanTask, getRuntimeStatus } from "./api";
+import { createScanTask, getConfig, getRuntimeStatus } from "./api";
 import { useApiResource } from "./useApiResource";
 
 function toActionMessage(mode: ScanMode): string {
@@ -14,7 +14,12 @@ function toActionMessage(mode: ScanMode): string {
 }
 
 export function useRuntimeController() {
-  const resource = useApiResource([], getRuntimeStatus, { pollMs: 30_000 });
+  const configResource = useApiResource([], getConfig, { pollMs: 30_000 });
+  const uiRefreshPollMs = Math.max(
+    1_000,
+    (configResource.data?.uiRefreshIntervalSeconds ?? 30) * 1_000
+  );
+  const resource = useApiResource([], getRuntimeStatus, { pollMs: uiRefreshPollMs });
   const [pendingScanMode, setPendingScanMode] = useState<ScanMode | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
@@ -25,6 +30,7 @@ export function useRuntimeController() {
     try {
       await createScanTask(mode);
       setActionMessage(toActionMessage(mode));
+      configResource.refresh();
       resource.refresh();
     } catch (error) {
       setActionMessage(error instanceof Error ? error.message : "发起扫描失败，请稍后重试。");
@@ -34,7 +40,9 @@ export function useRuntimeController() {
   }
 
   return {
+    configResource,
     resource,
+    uiRefreshPollMs,
     pendingScanMode,
     actionMessage,
     clearActionMessage() {

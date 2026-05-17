@@ -66,7 +66,7 @@ export function AgentServicesPage() {
         services: serviceResponse.services
       };
     },
-    { pollMs: 30_000 }
+    { pollMs: runtime.uiRefreshPollMs }
   );
   const [searchText, setSearchText] = useState("");
   const [selectedBucketId, setSelectedBucketId] = useState("all");

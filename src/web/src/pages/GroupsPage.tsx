@@ -61,7 +61,7 @@ export function GroupsPage() {
         services: serviceResponse.services
       };
     },
-    { pollMs: 30_000 }
+    { pollMs: runtime.uiRefreshPollMs }
   );
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
   const [candidateServiceId, setCandidateServiceId] = useState("");

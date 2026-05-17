@@ -135,6 +135,7 @@ export function SettingsPage() {
       const updated = await updateConfig(toConfigPayload(formState));
       setFormState(toSettingsFormState(updated));
       setSubmitMessage("设置已保存，顶部状态会按最新配置刷新。");
+      runtime.configResource.refresh();
       configResource.refresh();
       runtime.resource.refresh();
     } catch (error) {

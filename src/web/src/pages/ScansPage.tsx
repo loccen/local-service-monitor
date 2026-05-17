@@ -20,7 +20,7 @@ export function ScansPage() {
   const scansResource = useApiResource(
     [],
     (signal) => listScans(signal, { limit: 20 }),
-    { pollMs: 10_000 }
+    { pollMs: runtime.uiRefreshPollMs }
   );
 
   const currentScan = scansResource.data?.currentScan ?? null;
