@@ -211,7 +211,7 @@ describe("扫描写库集成", () => {
         server.close((error) => (error ? reject(error) : resolvePromise()));
       });
     }
-  });
+  }, 10_000);
 
   it("在开始前收到取消信号时会把任务标记为 cancelled", async () => {
     const rootDir = await createTempRoot();

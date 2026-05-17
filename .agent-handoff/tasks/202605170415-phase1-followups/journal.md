@@ -110,3 +110,16 @@
 - 遗留：
   - 启动 warmup 和首个 `/api/runtime/status` 仍可能并发各跑一次治理；当前实现依赖图标治理幂等性
   - 接下来的主缺口已经切到 `dns-sd` 扩展类型、刷新模式和更细粒度取消
+
+## 2026-05-17T10:25:00+08:00 mDNS 类型扩展与扫描页刷新入口
+
+- 动作：合并 mDNS 类型扩展子任务，并在主线补扫描页的刷新扫描入口与队列级取消按钮
+- 结果：
+  - `src/scanners/mdns-discovery.ts` 新增 `_http-alt._tcp` 和 `_services._dns-sd._udp` 枚举筛选
+  - 过滤规则只纳入明显偏 Web 的 TCP service type，避免把 `_ssh._tcp`、`_workstation._tcp` 等非 Web 广播拉进来
+  - 新增和更新 `tests/unit/mdns-discovery.test.ts`、`tests/integration/scan-service.test.ts`
+  - 扫描页新增“发起刷新扫描”和“取消排队”入口，并重跑 `scans` visual QA 基线
+  - 主线已通过 `npm run typecheck`、`npm test`、`npm run build`、`node dist/cli/bin/lsm.js doctor`、`node dist/mcp/bin/lsm-mcp.js initialize`、`node dist/mcp/bin/lsm-mcp.js tools/list`、`node dist/cli/bin/lsm.js scan --mode quick --target 127.0.0.1/32 --ports 4310`
+- 遗留：
+  - 设置页 / 配置入口仍未实现，顶栏“配置”按钮还是禁用态
+  - 更深的刷新模式、取消粒度和完全自定义的 mDNS 面板类型仍可继续补

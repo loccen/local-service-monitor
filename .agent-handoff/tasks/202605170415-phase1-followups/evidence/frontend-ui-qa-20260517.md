@@ -5,6 +5,8 @@
 - `Groups` 页面真实 API 数据展示
 - `Agent Services` 页面真实 API 数据展示
 - `Scans` 页面真实 API 数据展示
+- 扫描页刷新扫描入口
+- 扫描页队列级取消按钮
 - 分组页服务重命名
 - 分组页受管服务停止 / 启动
 - 分组页成员添加 / 移除
@@ -40,7 +42,8 @@
   - Agent 服务页登记浮层支持两种模式：
     - `登记并启动`
     - `纳入现有服务`
-  - 扫描页不再读取 `mockData`，改成通过 `GET /api/scans` 拉当前任务、队列和最近任务
+- 扫描页不再读取 `mockData`，改成通过 `GET /api/scans` 拉当前任务、队列和最近任务
+  - 扫描页新增“发起刷新扫描”和“取消排队”入口
 
 ## 执行命令
 
@@ -79,7 +82,7 @@ node --input-type=module ...Playwright agent-services 登记后自动启动再 r
 - `npm run build`
   - 通过
 - `npm test`
-  - 通过，当前 `14` 个测试文件、`42` 个用例
+  - 通过，当前 `16` 个测试文件、`47` 个用例
 - `src/web/visual-qa/groups/visual-qa-report.json`
   - `passed=true`
 - `src/web/visual-qa/agent-services/visual-qa-report.json`
@@ -90,6 +93,7 @@ node --input-type=module ...Playwright agent-services 登记后自动启动再 r
   - `src/web/ui-spec/scans.ui-spec.json`
   - `docs/assets/scans-page-baseline-2k.normalization.json`
   - `.agent-handoff/tasks/202605170415-phase1-followups/evidence/scans-page-layout.json`
+  - 已包含刷新扫描入口和队列级取消按钮
 - 分组页手工链路：
   - 通过页面把 `127.0.0.1:4310:http` 加入当前分组
   - 再通过页面把它移出当前分组

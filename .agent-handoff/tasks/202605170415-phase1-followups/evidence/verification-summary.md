@@ -5,7 +5,7 @@
 ## 构建与测试
 
 - `npm test`
-  - 结果：通过，当前为 `16` 个测试文件、`44` 个用例。
+  - 结果：通过，当前为 `16` 个测试文件、`47` 个用例。
 - `npm run typecheck`
   - 结果：通过。
 - `npm run build`
@@ -63,11 +63,11 @@
 - 半真实探测 `createServerApp + probeServiceEndpoint`
   - 结果：本项目面板识别为 `unknown-web-service`，不再误判成 `spring-boot`。
 - `tests/integration/scan-service.test.ts`
-  - 结果：通过，扫描写库后自动图标会改成 `/api/icon-assets/<id>/content`，同时会合并 `arp` 与 `mdns` 的来源。
+  - 结果：通过，扫描写库后自动图标会改成 `/api/icon-assets/<id>/content`，同时会合并 `arp` 与 `mdns` 的来源；枚举出的 `_http-alt._tcp` 也会带着 `path hint` 进入最终 URL。
 - `tests/unit/scanners-network.test.ts`
   - 结果：通过，已覆盖 `arp -a` 输出解析与 CIDR 过滤。
 - `tests/unit/mdns-discovery.test.ts`
-  - 结果：通过，已覆盖 `dns-sd` 浏览输出解析、TXT `path` 解析和超时结束子进程。
+  - 结果：通过，已覆盖 `dns-sd` 浏览输出解析、TXT `path` 解析、`_services._dns-sd._udp` 枚举筛选和超时结束子进程。
 
 ## 前端视觉验收
 
@@ -82,5 +82,6 @@
 
 ## 已知限制
 
-- `dns-sd` 当前仍只覆盖 `_http._tcp` / `_https._tcp`，还没有扩到更多 Web 相关类型。
-- 刷新模式和更细粒度取消还没做。
+- 设置页 / 配置入口当前还没做。
+- 完全不带 `http/web` 语义的自定义 mDNS 面板类型仍不会自动纳入。
+- 扫描链路里更深的刷新模式和更细粒度取消还没做。

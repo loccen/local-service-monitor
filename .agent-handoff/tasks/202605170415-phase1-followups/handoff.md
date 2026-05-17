@@ -25,9 +25,14 @@
     - `lsm serve` 启动成功后会后台执行一次图标治理 / 轻量检测
     - 安装后的 `lsm serve` 启动即可把历史 remote icon 回写成 `/api/icon-assets/<id>/content`
     - 已验证该内容接口可直接读到已落库图标文件
+  - mDNS 扩展链路：
+    - `_services._dns-sd._udp` 枚举出的 `_http-alt._tcp` 会进入最终扫描结果
+    - 非 Web 类型如 `_workstation._tcp` 会被保守排除
+    - 枚举得到的 `path hint` 会继续进入最终 URL
   - 扫描页真实链路：
     - `/api/scans` 可返回当前任务、队列和最近任务
     - `ScansPage` 已显示当前任务摘要、队列、最近任务、失败原因和主机 / 服务计数
+    - `ScansPage` 已提供刷新扫描入口和队列级取消按钮
     - `src/web/visual-qa/scans/visual-qa-report.json` 为 `passed=true`
   - 分组页页面动作：成员添加 / 移除、图标上传 / 自动图标切回
   - Agent 服务页页面动作：登记表单、`release`、`claim existing service`、登记后自动启动再 `release`
@@ -36,15 +41,16 @@
 
 ## 还没做完
 
-- `dns-sd` 还没扩到更多服务类型。
-- 刷新模式和更细粒度取消仍未实现。
+- 设置页 / 配置入口还没做。
+- 扫描链路更深的刷新模式和取消深化还没做。
+- 完全不带 `http/web` 语义的自定义 mDNS 面板类型当前仍不会自动纳入。
 
 ## 下一个 agent 先做什么
 
-- 不要回到已经完成的图标治理，先做扫描深化。
+- 不要回到已经完成的图标治理和已补上的基础扫描入口，先做设置页。
 - 建议顺序：
-  - 先补 `dns-sd` 扩展类型
-  - 再补刷新模式 / 更细粒度取消
+  - 先补设置页 / 配置入口
+  - 再补扫描链路更深的刷新模式 / 更细粒度取消
 
 ## 先看哪些文件
 
@@ -55,6 +61,8 @@
 - `.agent-handoff/tasks/202605170415-phase1-followups/evidence/frontend-ui-qa-20260517.md`
 - `src/web/ui-spec/scans.ui-spec.json`
 - `src/web/visual-qa/scans/visual-qa-report.json`
+- `src/web/src/App.tsx`
+- `src/web/src/pages/ScansPage.tsx`
 - `src/core/icon-assets.ts`
 - `src/scanners/mdns-discovery.ts`
 - `src/scanners/network.ts`
@@ -67,3 +75,4 @@
 - 当前 visual QA 已经通过，但 `ui-spec` 的 bbox 与绝对像素阈值已经按 live 数据页校准，不要直接退回旧估算值。
 - `node:sqlite` 的 experimental warning 仍会出现，不要把它误判成新的失败。
 - 服务启动 warmup 和用户首次访问 `/api/runtime/status` 仍可能并发各跑一次治理；当前实现是幂等的，但后续如果继续改图标链路，要保留这个前提。
+- 当前 mDNS 筛选策略是刻意保守的；如果后续要纳入更多自定义 service type，要明确避免把明显非 Web 的广播类型扫进来。

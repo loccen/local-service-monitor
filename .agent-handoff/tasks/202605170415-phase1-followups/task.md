@@ -2,7 +2,7 @@
 
 - Task ID: `202605170415-phase1-followups`
 - Created At: `2026-05-17T04:19:13+08:00`
-- Updated At: `2026-05-17T10:05:00+08:00`
+- Updated At: `2026-05-17T10:25:00+08:00`
 - Status: `handoff-ready`
 
 ## 目标
@@ -12,12 +12,13 @@
   - 把本轮真实完成项、剩余缺口和验证证据固定到仓库里，避免下个会话重新盘点。
 - 完成后的可见结果：
   - 扫描页已经改成真实 API 驱动，并补了 `image2code-skill` 回归基线与 visual QA 报告。
+  - 扫描页已经有刷新扫描入口和队列级取消入口。
   - `Groups` / `Agent Services` 已有通过的 visual QA 报告。
   - 分组页与 Agent 服务页已经具备真实页面动作，不再只是展示层。
   - 图标已经进入正式 `IconAsset` + 本地内容路由链路。
   - `lsm serve` 启动时会主动执行图标治理和轻量检测，不再依赖首个 `/api/runtime/status` 请求。
   - Agent 服务页已经有 `claim existing service` 与“登记后自动启动再 release”页面级链路。
-  - 主机发现已补 `arp -a` 与 `dns-sd` 两条辅助来源。
+  - 主机发现已补 `arp -a` 与 `dns-sd` 两条辅助来源，并把 mDNS 类型扩到 `_http-alt._tcp` 和 `_services._dns-sd._udp` 枚举筛选。
 
 ## 范围
 
@@ -31,7 +32,8 @@
   - `IconAsset` 本地文件保存、内容路由、自定义上传和自动 favicon 回填。
   - `claim existing service` 页面链路与组合回归。
 - 本轮仍未完成：
-  - `dns-sd` 的更多服务类型、刷新模式与更细粒度取消。
+  - 设置页与配置入口。
+  - 扫描链路里更深的刷新 / 取消控制，以及更保守之外的自定义 mDNS 面板类型覆盖。
 
 ## 事实源
 
@@ -87,7 +89,8 @@
     - 扫描页已补：
       - `GET /api/scans` 当前任务 / 队列 / 最近任务聚合读取
       - 当前任务摘要、失败原因、主机数 / 服务数、队列展示
-      - 轻量扫描 / 全端口扫描 / 取消当前任务按钮接线
+      - 轻量扫描 / 刷新扫描 / 全端口扫描 / 取消当前任务按钮接线
+      - 队列级取消按钮
       - `src/web/ui-spec/scans.ui-spec.json`
       - 基于当前实现的回归基线图与 visual QA 报告
     - 分组页已补：
@@ -120,7 +123,8 @@
     - 不再把本项目面板误判成 `spring-boot`
     - 不再把前端回退路由返回的 `/v2/` 误判成 `docker-registry`
     - 已补 `arp -a` 解析与主机来源合并
-    - 已补 `dns-sd` 浏览 `_http._tcp` / `_https._tcp`，并带超时与子进程结束处理
+    - 已补 `dns-sd` 浏览 `_http._tcp` / `_https._tcp` / `_http-alt._tcp` / `_webdav._tcp` / `_webdavs._tcp`
+    - 已补 `_services._dns-sd._udp` 枚举，并用保守规则筛入明显偏 Web 的 TCP service type
     - 已能利用 TXT `path` 回填服务 URL
   - 安装打包：
     - 修复 tarball 缺少 `scripts/postinstall.mjs` 导致的全局安装失败
@@ -129,11 +133,13 @@
     - 安装验收已覆盖“服务启动后历史 remote icon 回写到 `/api/icon-assets/<id>/content` 且可读取内容”
     - 已确认安装包目录 `sqlitePresent=true`、`legacyChecksPresent=false`
 - 未完成：
-  - `dns-sd` 更多服务类型、刷新模式深化、更细粒度取消
+  - 设置页 / 配置入口
+  - 扫描链路更深的刷新模式与取消深化
+  - 完全不带 `http/web` 语义的自定义 mDNS 面板类型仍不会自动纳入
 - 阻塞：
   - 当前没有硬阻塞
 
 ## 下一步
 
-1. 先补 `dns-sd` 扩展类型，覆盖更多可能承载 Web 面板的 service type
-2. 再补刷新模式和更细粒度取消
+1. 先补设置页 / 配置入口，把当前禁用按钮接成真实页面
+2. 再补扫描链路更深的刷新模式和取消深化
